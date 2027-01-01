@@ -41,7 +41,7 @@ export default function DashboardPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 pb-24 md:pb-12">
         <InstallPrompt />
         {user && <HomeSections userId={user.id} />}
-        {user && <ScheduleHub userId={user.id} />}
+        {user && <ScheduleHub userId={user.id} reviewOnly />}
       </main>
     </div>
   );

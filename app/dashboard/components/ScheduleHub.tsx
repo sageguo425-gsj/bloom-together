@@ -72,7 +72,7 @@ function getDefaultGoalDraft(period: GoalPeriod, term: ScheduleTerm, today: stri
   };
 }
 
-export default function ScheduleHub({ userId, todayTasks: todayTasksProp, onTaskChanged, onTaskToggle, refreshToken = 0 }: { userId: string; todayTasks?: Task[]; onTaskChanged?: () => void; onTaskToggle?: (taskId: string, currentStatus: string) => Promise<void>; refreshToken?: number }) {
+export default function ScheduleHub({ userId, todayTasks: todayTasksProp, onTaskChanged, onTaskToggle, refreshToken = 0, reviewOnly = false }: { userId: string; todayTasks?: Task[]; onTaskChanged?: () => void; onTaskToggle?: (taskId: string, currentStatus: string) => Promise<void>; refreshToken?: number; reviewOnly?: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const today = shanghaiToday();
   const [terms, setTerms] = useState<ScheduleTerm[]>([]);
@@ -308,19 +308,19 @@ export default function ScheduleHub({ userId, todayTasks: todayTasksProp, onTask
 
   if (loading) return <section className="mb-8 rounded-3xl bg-white/90 p-8 text-emerald-900">正在加载目标地图…</section>;
 
-  return <section className="mb-10 space-y-5" aria-label="目标地图与阶段复盘">
-    <div className="rounded-3xl border border-white/40 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-6 text-white shadow-xl sm:p-8">
+  return <section className="mx-auto mb-10 max-w-3xl space-y-5" aria-label="阶段复盘">
+    {!reviewOnly && <div className="rounded-3xl border border-white/40 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-6 text-white shadow-xl sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold tracking-[.2em] text-emerald-100">YOUR GROWTH MAP</p><h2 className="text-2xl font-light sm:text-3xl">从今天的行动，走向长期目标</h2><p className="mt-2 text-sm text-emerald-50/85">学期定方向，月度抓重点，每周安排可以完成的任务。</p></div>
         <div className="flex flex-wrap gap-2"><select aria-label="选择学期" className="rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm text-white [&>option]:text-gray-900" value={activeTermId} onChange={(event) => setActiveTermId(event.target.value)}><option value="" disabled>选择学期</option>{terms.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}</select><button type="button" onClick={() => { setEditingTermId(null); setTermDraft({ name: '', start_date: '', end_date: '' }); setTermModal(true); }} className="rounded-full border border-white/50 px-4 py-2 text-sm hover:bg-white/15">＋ 管理学期</button></div>
       </div>
       {activeTerm && <div className="mt-7 flex flex-wrap items-end gap-5"><div className="min-w-44"><p className="text-xs text-emerald-100">{activeTerm.name} · {activeTerm.start_date} — {activeTerm.end_date}</p><p className="mt-1 text-3xl font-light">{semesterProgress}%</p></div><div className="h-2 max-w-lg flex-1 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white transition-all" style={{ width: `${semesterProgress}%` }} /></div><span className="text-xs text-emerald-100">{semesterGoals.length} 项学期目标的平均进度</span></div>}
-    </div>
+    </div>}
 
     {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
     {error && (termModal || goalModal || taskDraft) && <div role="alert" className="fixed left-1/2 top-24 z-[80] w-[min(90vw,36rem)] -translate-x-1/2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 shadow-xl">{error}</div>}
     {!activeTerm ? termsLoadFailed ? <div className="rounded-3xl bg-white/95 p-8 text-center shadow-lg"><h3 className="text-xl text-emerald-950">学期暂时无法加载</h3><p className="mt-2 text-sm text-gray-600">请先处理上方提示，再重新加载。</p><button type="button" className={`${buttonClass} mt-5`} onClick={() => void loadTerms()}>重新加载</button></div> : <div className="rounded-3xl bg-white/95 p-8 text-center shadow-lg"><CalendarDays className="mx-auto mb-3 h-10 w-10 text-emerald-500" /><h3 className="text-xl text-emerald-950">先创建一个学期</h3><p className="mt-2 text-sm text-gray-600">可以从春季或秋季模板开始，再按实际校历调整日期。</p><button type="button" className={`${buttonClass} mt-5`} onClick={() => setTermModal(true)}>＋ 创建学期</button></div> : <>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
+      {!reviewOnly && <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
         <div className="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h3 className="flex items-center gap-2 text-xl font-semibold text-emerald-950"><Target className="h-5 w-5 text-emerald-600" />我的目标地图</h3><p className="mt-1 text-xs text-gray-600">今日待办与项目、目标和习惯共用同一份任务记录。</p></div>
@@ -357,7 +357,7 @@ export default function ScheduleHub({ userId, todayTasks: todayTasksProp, onTask
           )}
         </div>
         <div className="space-y-5"><div className="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg sm:p-6"><h3 className="flex items-center gap-2 text-lg font-semibold text-emerald-950"><ClipboardCheck className="h-5 w-5 text-emerald-600" />本周联动</h3><p className="mt-1 text-xs text-gray-600">完成任务后，这里的目标进度会自动变化。</p><div className="mt-4 space-y-3">{goals.filter((goal) => goal.period === 'week' || goal.cadence === 'week').slice(0, 4).map((goal) => { const progress = goalProgress(goal, goals, tasks, checkins, today); return <button key={goal.id} type="button" onClick={() => setDetailId(goal.id)} className="block w-full rounded-xl bg-emerald-50 p-3 text-left"><div className="flex justify-between gap-3 text-sm"><span className="font-medium text-emerald-950">{goal.title}</span><span className="text-emerald-700">{progress.percent}%</span></div><p className="mt-1 text-xs text-gray-600">{progress.label}</p></button>; })}{!goals.some((goal) => goal.period === 'week' || goal.cadence === 'week') && <p className="rounded-xl bg-emerald-50 p-4 text-sm text-gray-600">可以创建“每周运动 3 次”等习惯打卡目标。</p>}</div></div><div className="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg sm:p-6"><h3 className="text-lg font-semibold text-emerald-950">今日完成</h3><p className="mt-1 text-xs text-gray-600">勾选左侧“今日”待办后会同步更新。</p><p className="mt-4 text-3xl font-light text-emerald-800">{todayTasks.filter((task) => task.status === 'completed').length}<span className="text-lg text-gray-400"> / {todayTasks.length}</span></p></div></div>
-      </div>
+      </div>}
 
       <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white/95 shadow-lg" id="reviews">
         <div className="px-5 pt-5 sm:px-7 sm:pt-6"><h3 className="text-xl font-semibold text-emerald-950">阶段复盘</h3><p className="mt-1 text-xs text-gray-600">记录当下，也让过去的经验随时可以被重新看见。</p></div>
