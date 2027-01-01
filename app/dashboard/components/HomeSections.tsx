@@ -167,6 +167,8 @@ export default function HomeSections({ userId }: { userId: string }) {
     date: today,
   });
   const [accountForm, setAccountForm] = useState({ name: '', initial: '' });
+  const [createModal, setCreateModal] = useState<'todo' | 'ddl' | 'sub' | 'paper' | 'accounting' | null>(null);
+  const [accountingTab, setAccountingTab] = useState<'tx' | 'account'>('tx');
 
   const load = useCallback(async () => {
     const [todayRes, ddlRes, syncRes] = await Promise.allSettled([
@@ -263,6 +265,7 @@ export default function HomeSections({ userId }: { userId: string }) {
     }
     setNewTodo('');
     setNewTodoTime('');
+    setCreateModal(null);
     void load();
   };
 
@@ -285,6 +288,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       return;
     }
     setNewDdl('');
+    setCreateModal(null);
     void load();
   };
 
@@ -308,6 +312,7 @@ export default function HomeSections({ userId }: { userId: string }) {
     if (await savePayload({ ...payload, subscriptions: next })) {
       setSubForm({ name: '', expire: '', note: '' });
       setEditingSub(null);
+      setCreateModal(null);
     }
   };
 
@@ -339,7 +344,7 @@ export default function HomeSections({ userId }: { userId: string }) {
         { title, category: paperForm.category.trim() || undefined, status: paperForm.status },
       ],
     });
-    if (ok) setPaperForm({ title: '', category: '', status: STAGES[0] });
+    if (ok) { setPaperForm({ title: '', category: '', status: STAGES[0] }); setCreateModal(null); }
   };
 
   const deletePaper = async (index: number) => {
@@ -486,7 +491,7 @@ export default function HomeSections({ userId }: { userId: string }) {
         },
       ],
     });
-    if (ok) setTxForm({ ...txForm, category: '', amount: '', note: '', date: today });
+    if (ok) { setTxForm({ ...txForm, category: '', amount: '', note: '', date: today }); setCreateModal(null); }
   };
 
   const deleteTransaction = async (index: number) => {
@@ -504,14 +509,25 @@ export default function HomeSections({ userId }: { userId: string }) {
       accounts: [...accounts, { name, initial: Number(accountForm.initial) || 0 }],
       transactions,
     });
-    if (ok) setAccountForm({ name: '', initial: '' });
+    if (ok) { setAccountForm({ name: '', initial: '' }); setCreateModal(null); }
   };
 
   // ---- 样式 ----
-  const sectionTitle = (title: string, hint?: string) => (
-    <div className="mb-2 flex items-baseline justify-between px-0.5">
+  const sectionTitle = (title: string, hint?: string, onAdd?: () => void) => (
+    <div className="mb-2 flex items-center justify-between px-0.5">
       <h2 className="text-xs font-bold tracking-widest text-[#3d6b42]">{title}</h2>
-      {hint ? <span className="text-xs text-[#7a9a7d]">{hint}</span> : null}
+      <span className="flex items-center gap-2">
+        {hint ? <span className="text-xs text-[#7a9a7d]">{hint}</span> : null}
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="flex-none rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-2.5 py-0.5 text-[11px] font-bold text-white"
+          >
+            + 新建
+          </button>
+        )}
+      </span>
     </div>
   );
   const card =
@@ -583,30 +599,12 @@ export default function HomeSections({ userId }: { userId: string }) {
               );
             })
           )}
-          <div className="mt-2.5 flex gap-2">
-            <input
-              className={`${input} flex-1`}
-              placeholder="新建待办…"
-              value={newTodo}
-              onChange={(e) => setNewTodo(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void addTodo()}
-            />
-            <input
-              type="time"
-              className={`${input} w-[104px] flex-none`}
-              value={newTodoTime}
-              onChange={(e) => setNewTodoTime(e.target.value)}
-            />
-            <button type="button" onClick={() => void addTodo()} className={addBtn}>
-              添加
-            </button>
-          </div>
         </div>
       </section>
 
       {/* DDL */}
       <section className="mt-3.5">
-        {sectionTitle('DDL', '按日期排序')}
+        {sectionTitle('DDL', '按日期排序', () => setCreateModal('ddl'))}
         <div className={card}>
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
@@ -643,30 +641,12 @@ export default function HomeSections({ userId }: { userId: string }) {
               );
             })
           )}
-          <div className="mt-2.5 flex gap-2">
-            <input
-              className={`${input} flex-1`}
-              placeholder="新建 DDL…"
-              value={newDdl}
-              onChange={(e) => setNewDdl(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void addDdl()}
-            />
-            <input
-              type="date"
-              className={`${input} w-[140px] flex-none`}
-              value={newDdlDate}
-              onChange={(e) => setNewDdlDate(e.target.value)}
-            />
-            <button type="button" onClick={() => void addDdl()} className={addBtn}>
-              添加
-            </button>
-          </div>
         </div>
       </section>
 
       {/* AI 订阅 */}
       <section className="mt-3.5">
-        {sectionTitle('AI 订阅列表', '按到期日排序 · 点卡片编辑')}
+        {sectionTitle('AI 订阅列表', '点卡片编辑', () => { setEditingSub(null); setSubForm({ name: '', expire: '', note: '' }); setCreateModal('sub'); })}
         <div className="space-y-2">
           {sortedSubs.length === 0 ? (
             <div className={card}>
@@ -682,6 +662,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   onClick={() => {
                     setEditingSub(index);
                     setSubForm({ name: sub.name, expire: sub.expire, note: sub.note ?? '' });
+                    setCreateModal('sub');
                   }}
                 >
                   <div className="min-w-0">
@@ -717,49 +698,12 @@ export default function HomeSections({ userId }: { userId: string }) {
               );
             })
           )}
-          <div className={card}>
-            <div className="flex flex-wrap gap-2">
-              <input
-                className={`${input} min-w-[110px] flex-1`}
-                placeholder="订阅名称"
-                value={subForm.name}
-                onChange={(e) => setSubForm({ ...subForm, name: e.target.value })}
-              />
-              <input
-                type="date"
-                className={`${input} w-[140px] flex-none`}
-                value={subForm.expire}
-                onChange={(e) => setSubForm({ ...subForm, expire: e.target.value })}
-              />
-              <input
-                className={`${input} min-w-[110px] flex-1`}
-                placeholder="备注（价格/周期）"
-                value={subForm.note}
-                onChange={(e) => setSubForm({ ...subForm, note: e.target.value })}
-              />
-              <button type="button" onClick={() => void saveSubscription()} className={addBtn}>
-                {editingSub === null ? '添加' : '保存'}
-              </button>
-              {editingSub !== null && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingSub(null);
-                    setSubForm({ name: '', expire: '', note: '' });
-                  }}
-                  className="flex-none rounded-xl border border-[#78aa78]/40 bg-white/80 px-3 py-1.5 text-sm text-[#3d6b42]"
-                >
-                  取消
-                </button>
-              )}
-            </div>
-          </div>
         </div>
       </section>
 
       {/* 论文工作台 */}
       <section className="mt-3.5">
-        {sectionTitle('论文工作台', '拖拽或下拉改阶段')}
+        {sectionTitle('论文工作台', '拖拽或下拉改阶段', () => setCreateModal('paper'))}
         <div className="flex gap-2 overflow-x-auto pb-1">
           {STAGES.map((stage) => {
             const inStage = papers
@@ -833,43 +777,11 @@ export default function HomeSections({ userId }: { userId: string }) {
             );
           })}
         </div>
-        <div className={`${card} mt-2`}>
-          <div className="flex flex-wrap gap-2">
-            <input
-              className={`${input} min-w-[150px] flex-1`}
-              placeholder="论文标题"
-              value={paperForm.title}
-              onChange={(e) => setPaperForm({ ...paperForm, title: e.target.value })}
-              onKeyDown={(e) => e.key === 'Enter' && void addPaper()}
-            />
-            <input
-              className={`${input} w-[110px] flex-none`}
-              placeholder="分类"
-              value={paperForm.category}
-              onChange={(e) => setPaperForm({ ...paperForm, category: e.target.value })}
-            />
-            <select
-              aria-label="初始阶段"
-              className={`${input} flex-none`}
-              value={paperForm.status}
-              onChange={(e) => setPaperForm({ ...paperForm, status: e.target.value })}
-            >
-              {STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={() => void addPaper()} className={addBtn}>
-              添加
-            </button>
-          </div>
-        </div>
       </section>
 
       {/* 记账 */}
       <section className="mt-3.5">
-        {sectionTitle('记账')}
+        {sectionTitle('记账', undefined, () => { setAccountingTab('tx'); setCreateModal('accounting'); })}
         <div className={card}>
           <div className="grid grid-cols-4 gap-2 text-center">
             {[
@@ -940,86 +852,6 @@ export default function HomeSections({ userId }: { userId: string }) {
             </div>
           )}
 
-          <div className="mt-3 border-t border-dashed border-[#78aa78]/25 pt-3">
-            <p className="mb-2 text-xs font-bold text-[#3d6b42]">记一笔</p>
-            <div className="flex flex-wrap gap-2">
-              <select
-                aria-label="类型"
-                className={`${input} flex-none`}
-                value={txForm.type}
-                onChange={(e) => setTxForm({ ...txForm, type: e.target.value as '支出' | '收入' })}
-              >
-                <option value="支出">支出</option>
-                <option value="收入">收入</option>
-              </select>
-              <input
-                className={`${input} w-[90px] flex-none`}
-                placeholder="分类"
-                value={txForm.category}
-                onChange={(e) => setTxForm({ ...txForm, category: e.target.value })}
-              />
-              <select
-                aria-label="账户"
-                className={`${input} flex-none`}
-                value={txForm.account || accounts[0]?.name || ''}
-                onChange={(e) => setTxForm({ ...txForm, account: e.target.value })}
-              >
-                {accounts.length === 0 ? (
-                  <option value="">无账户</option>
-                ) : (
-                  accounts.map((acc) => (
-                    <option key={acc.name} value={acc.name}>
-                      {acc.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              <input
-                type="number"
-                inputMode="decimal"
-                className={`${input} w-[90px] flex-none`}
-                placeholder="金额"
-                value={txForm.amount}
-                onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })}
-              />
-              <input
-                type="date"
-                className={`${input} w-[140px] flex-none`}
-                value={txForm.date}
-                onChange={(e) => setTxForm({ ...txForm, date: e.target.value })}
-              />
-              <input
-                className={`${input} min-w-[100px] flex-1`}
-                placeholder="备注"
-                value={txForm.note}
-                onChange={(e) => setTxForm({ ...txForm, note: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && void addTransaction()}
-              />
-              <button type="button" onClick={() => void addTransaction()} className={addBtn}>
-                记账
-              </button>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <input
-                className={`${input} min-w-[110px] flex-1`}
-                placeholder="新增账户名称"
-                value={accountForm.name}
-                onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })}
-              />
-              <input
-                type="number"
-                inputMode="decimal"
-                className={`${input} w-[110px] flex-none`}
-                placeholder="初始余额"
-                value={accountForm.initial}
-                onChange={(e) => setAccountForm({ ...accountForm, initial: e.target.value })}
-              />
-              <button type="button" onClick={() => void addAccount()} className={addBtn}>
-                加账户
-              </button>
-            </div>
-          </div>
-
           {transactions.length > 0 && (
             <div className="mt-3 border-t border-dashed border-[#78aa78]/25 pt-2">
               <p className="mb-1 text-xs font-bold text-[#3d6b42]">最近流水</p>
@@ -1056,6 +888,188 @@ export default function HomeSections({ userId }: { userId: string }) {
           )}
         </div>
       </section>
+
+      {/* 新建弹窗（底部抽屉） */}
+      {createModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
+          onClick={() => setCreateModal(null)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#cfe3c8] sm:hidden" />
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#2e5e34]">
+                {createModal === 'todo'
+                  ? '新建待办'
+                  : createModal === 'ddl'
+                    ? '新建 DDL'
+                    : createModal === 'sub'
+                      ? editingSub === null
+                        ? '新建订阅'
+                        : '编辑订阅'
+                      : createModal === 'paper'
+                        ? '新建论文'
+                        : '记账'}
+              </h3>
+              <button type="button" aria-label="关闭" onClick={() => setCreateModal(null)} className={delBtn}>
+                ✕
+              </button>
+            </div>
+
+            {createModal === 'todo' && (
+              <div className="space-y-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">待办内容</span>
+                  <input
+                    autoFocus
+                    className={`${input} w-full`}
+                    placeholder="新建待办…"
+                    value={newTodo}
+                    onChange={(e) => setNewTodo(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && void addTodo()}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">时间（可选）</span>
+                  <input type="time" className={`${input} w-full`} value={newTodoTime} onChange={(e) => setNewTodoTime(e.target.value)} />
+                </label>
+                <button type="button" onClick={() => void addTodo()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                  创建待办
+                </button>
+              </div>
+            )}
+
+            {createModal === 'ddl' && (
+              <div className="space-y-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">DDL 内容</span>
+                  <input
+                    autoFocus
+                    className={`${input} w-full`}
+                    placeholder="新建 DDL…"
+                    value={newDdl}
+                    onChange={(e) => setNewDdl(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && void addDdl()}
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">截止日期</span>
+                  <input type="date" className={`${input} w-full`} value={newDdlDate} onChange={(e) => setNewDdlDate(e.target.value)} />
+                </label>
+                <button type="button" onClick={() => void addDdl()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                  创建 DDL
+                </button>
+              </div>
+            )}
+
+            {createModal === 'sub' && (
+              <div className="space-y-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">订阅名称</span>
+                  <input autoFocus className={`${input} w-full`} placeholder="如 Google AI Pro" value={subForm.name} onChange={(e) => setSubForm({ ...subForm, name: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">到期日</span>
+                  <input type="date" className={`${input} w-full`} value={subForm.expire} onChange={(e) => setSubForm({ ...subForm, expire: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">备注（价格/周期）</span>
+                  <input className={`${input} w-full`} placeholder="如 月付 720 日元" value={subForm.note} onChange={(e) => setSubForm({ ...subForm, note: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void saveSubscription()} />
+                </label>
+                <button type="button" onClick={() => void saveSubscription()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                  {editingSub === null ? '创建订阅' : '保存'}
+                </button>
+              </div>
+            )}
+
+            {createModal === 'paper' && (
+              <div className="space-y-3">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">论文标题</span>
+                  <input autoFocus className={`${input} w-full`} placeholder="论文标题" value={paperForm.title} onChange={(e) => setPaperForm({ ...paperForm, title: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void addPaper()} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">分类</span>
+                  <input className={`${input} w-full`} placeholder="如 硕士学位论文" value={paperForm.category} onChange={(e) => setPaperForm({ ...paperForm, category: e.target.value })} />
+                </label>
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-[#3d6b42]">初始阶段</span>
+                  <select aria-label="初始阶段" className={`${input} w-full`} value={paperForm.status} onChange={(e) => setPaperForm({ ...paperForm, status: e.target.value })}>
+                    {STAGES.map((stage) => (
+                      <option key={stage} value={stage}>{stage}</option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" onClick={() => void addPaper()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                  创建论文
+                </button>
+              </div>
+            )}
+
+            {createModal === 'accounting' && (
+              <div>
+                <div className="mb-3 flex gap-2">
+                  {(['tx', 'account'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setAccountingTab(tab)}
+                      className={`rounded-full px-3.5 py-1 text-[13px] ${accountingTab === tab ? 'bg-[#2e5e34] font-bold text-white' : 'border border-[#78aa78]/45 bg-white text-[#3d6b42]'}`}
+                    >
+                      {tab === 'tx' ? '记一笔' : '新增账户'}
+                    </button>
+                  ))}
+                </div>
+                {accountingTab === 'tx' ? (
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <select aria-label="类型" className={`${input} flex-none`} value={txForm.type} onChange={(e) => setTxForm({ ...txForm, type: e.target.value as '支出' | '收入' })}>
+                        <option value="支出">支出</option>
+                        <option value="收入">收入</option>
+                      </select>
+                      <input className={`${input} flex-1`} placeholder="分类" value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} />
+                      <select aria-label="账户" className={`${input} flex-none`} value={txForm.account || accounts[0]?.name || ''} onChange={(e) => setTxForm({ ...txForm, account: e.target.value })}>
+                        {accounts.length === 0 ? (
+                          <option value="">无账户</option>
+                        ) : (
+                          accounts.map((acc) => (
+                            <option key={acc.name} value={acc.name}>{acc.name}</option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+                    <div className="flex gap-2">
+                      <input type="number" inputMode="decimal" className={`${input} flex-1`} placeholder="金额" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} />
+                      <input type="date" className={`${input} w-[150px] flex-none`} value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} />
+                    </div>
+                    <input className={`${input} w-full`} placeholder="备注" value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void addTransaction()} />
+                    <button type="button" onClick={() => void addTransaction()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                      记账
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-[#3d6b42]">账户名称</span>
+                      <input autoFocus className={`${input} w-full`} placeholder="如 微信 / 招商银行" value={accountForm.name} onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })} />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-[#3d6b42]">初始余额</span>
+                      <input type="number" inputMode="decimal" className={`${input} w-full`} placeholder="0" value={accountForm.initial} onChange={(e) => setAccountForm({ ...accountForm, initial: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void addAccount()} />
+                    </label>
+                    <button type="button" onClick={() => void addAccount()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                      加账户
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 论文详情编辑弹窗 */}
       {editingPaper && (
