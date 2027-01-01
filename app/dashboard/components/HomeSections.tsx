@@ -515,7 +515,10 @@ export default function HomeSections({ userId }: { userId: string }) {
   // ---- 样式 ----
   const sectionTitle = (title: string, hint?: string, onAdd?: () => void) => (
     <div className="mb-2 flex items-center justify-between px-0.5">
-      <h2 className="text-xs font-bold tracking-widest text-[#3d6b42]">{title}</h2>
+      <h2 className="flex items-center gap-2 text-[17px] font-extrabold tracking-wide text-[#2e5e34]">
+        <span className="h-[18px] w-[4px] flex-none rounded-full bg-gradient-to-b from-[#2e5e34] to-[#7fb069]" />
+        {title}
+      </h2>
       <span className="flex items-center gap-2">
         {hint ? <span className="text-xs text-[#7a9a7d]">{hint}</span> : null}
         {onAdd && (
@@ -665,14 +668,14 @@ export default function HomeSections({ userId }: { userId: string }) {
                     setCreateModal('sub');
                   }}
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 text-left">
                     <p className="text-sm font-bold">{sub.name}</p>
-                    <p className="text-xs text-[#7a9a7d]">
-                      {sub.expire}
-                      {sub.note ? ` · ${sub.note}` : ''}
-                    </p>
-                  </div>
-                  <span
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#7a9a7d]">
+                      <span>
+                        {sub.expire}
+                        {sub.note ? ` · ${sub.note}` : ''}
+                      </span>
+                      <span
                     className={`flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                       left !== null && left < 0
                         ? 'bg-[#fde8e8] text-[#b31e1e]'
@@ -682,7 +685,9 @@ export default function HomeSections({ userId }: { userId: string }) {
                     }`}
                   >
                     {left === null ? sub.expire : left < 0 ? `已过期 ${-left} 天` : left === 0 ? '今天到期' : `${left} 天后到期`}
-                  </span>
+                      </span>
+                    </p>
+                  </div>
                   <button
                     type="button"
                     aria-label="删除订阅"
@@ -704,7 +709,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       {/* 论文工作台 */}
       <section className="mt-3.5">
         {sectionTitle('论文工作台', '拖拽或下拉改阶段', () => setCreateModal('paper'))}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {STAGES.map((stage) => {
             const inStage = papers
               .map((paper, index) => ({ paper, index }))
@@ -712,7 +717,7 @@ export default function HomeSections({ userId }: { userId: string }) {
             return (
               <div
                 key={stage}
-                className="w-[132px] flex-none rounded-[14px] border border-[#78aa78]/30 bg-white/55 p-2.5"
+                className="min-w-0 rounded-[14px] border border-[#78aa78]/30 bg-white/55 p-2.5"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
