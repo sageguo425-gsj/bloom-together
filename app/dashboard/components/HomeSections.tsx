@@ -533,9 +533,11 @@ export default function HomeSections({ userId }: { userId: string }) {
         <p className="text-[10px] tracking-[3px] opacity-85">PERSONAL WORKSPACE</p>
         <h1 className="mt-1 text-[26px] font-bold leading-tight">Bloom Together</h1>
         <p className="text-xs opacity-90">Grow together, bloom together</p>
-        <span className="mt-2.5 inline-block rounded-full border border-white/35 bg-white/20 px-2.5 py-0.5 text-[11px]">
-          ● {syncLabel(syncedAt)}
-        </span>
+        {papers.some((paper) => paper.file_id) && (
+          <span className="mt-2.5 inline-block rounded-full border border-white/35 bg-white/20 px-2.5 py-0.5 text-[11px]">
+            ● {syncLabel(syncedAt)}
+          </span>
+        )}
       </div>
 
       {/* 今日待办 */}
