@@ -524,7 +524,7 @@ export default function HomeSections({ userId }: { userId: string }) {
             onClick={onAdd}
             className="flex-none rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-2.5 py-0.5 text-[11px] font-bold text-white"
           >
-            + 新建
+            +
           </button>
         )}
       </span>
@@ -558,7 +558,7 @@ export default function HomeSections({ userId }: { userId: string }) {
 
       {/* 今日待办 */}
       <section className="mt-3.5">
-        {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`)}
+        {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`, () => setCreateModal('todo'))}
         <div className={card}>
           {todayTasks.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">今天暂无待办</p>
