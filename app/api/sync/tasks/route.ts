@@ -100,5 +100,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
+  if (action === 'get-home') {
+    const { data, error } = await supabase.from('home_sync').select('payload,updated_at').eq('user_id', userId).maybeSingle();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ home: data });
+  }
+
   return NextResponse.json({ error: 'unknown action' }, { status: 400 });
 }
