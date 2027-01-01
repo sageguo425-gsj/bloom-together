@@ -24,7 +24,7 @@ export default function InstallPrompt() {
     const ua = window.navigator.userAgent;
     const ios = /iphone|ipad|ipod/i.test(ua) && !/crios|fxios/i.test(ua);
     setIsIos(ios);
-    if (ios) setVisible(true);
+    setVisible(true);
 
     const handler = (e: Event) => {
       e.preventDefault();
@@ -57,9 +57,11 @@ export default function InstallPrompt() {
       <div className="flex-1 text-sm text-[#1d3320]">
         <p className="font-bold">安装到桌面</p>
         <p className="text-xs text-[#5a7a5e]">
-          {isIos && !deferred
-            ? '点 Safari 底部「分享」→「添加到主屏幕」，以后一键打开'
-            : '装到手机桌面，像 App 一样一键打开'}
+          {deferred
+            ? '装到手机桌面，像 App 一样一键打开'
+            : isIos
+              ? '点 Safari 底部「分享」→「添加到主屏幕」，以后一键打开'
+              : '点浏览器右上角菜单 ⋮ →「添加到主屏幕 / 安装应用」'}
         </p>
       </div>
       {deferred && (
