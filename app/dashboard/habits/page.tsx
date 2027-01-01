@@ -243,8 +243,6 @@ export default function HabitsPage() {
   };
 
   const handleDeleteHabit = async (habitId: string) => {
-    if (!confirm('确定要删除这个习惯吗？')) return;
-
     try {
       const { error } = await supabase
         .from('habits')
@@ -420,88 +418,92 @@ export default function HabitsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen relative flex items-center justify-center">
-        <div
-          className="fixed inset-0 bg-cover bg-center bg-no-repeat -z-10"
-          style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=2071)',
-            filter: 'brightness(0.85) blur(3px)',
-          }}
-        />
-        <div className="fixed inset-0 bg-gradient-to-br from-emerald-900/30 via-teal-800/20 to-green-900/35 -z-10" />
-
+      <div className="flex min-h-[50vh] items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white font-light">加载中...</p>
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-[#2e5e34]"></div>
+          <p className="font-light text-[#3d6b42]">加载中...</p>
         </div>
       </div>
     );
   }
 
+  const today = getShanghaiDate();
+  const [, todayMonth, todayDay] = today.split('-').map(Number);
+  const makeupRemaining = Math.max(MAKEUP_CHECKIN_LIMIT_PER_MONTH - monthlyMakeupUsed, 0);
+  const todayDoneCount = habits.filter((habit) => habit.last_checkin_date === today).length;
+  const maxStreak = habits.reduce((max, habit) => Math.max(max, habit.current_streak), 0);
+
   return (
-    <div className="min-h-screen relative">
-      {/* 全屏背景图片 */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat -z-10"
-        style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=2071)',
-          filter: 'brightness(0.85) blur(3px)',
-        }}
-      />
+    <main className="mx-auto max-w-3xl px-4 py-6 text-[#1d3320] sm:px-6 sm:py-10">
+      {/* 顶部 */}
+      <div className="mb-3.5 flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-extrabold">习惯</h1>
+          <p className="mt-0.5 text-xs text-[#7a9a7d]">
+            {todayMonth}月{todayDay}日 · 本月补卡剩 {makeupRemaining} 次
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowCreateModal(true)}
+          className="flex-none rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-3.5 py-1.5 text-[13px] font-bold text-white"
+        >
+          + 新建
+        </button>
+      </div>
 
-      {/* 渐变遮罩层 */}
-      <div className="fixed inset-0 bg-gradient-to-br from-emerald-900/30 via-teal-800/20 to-green-900/35 -z-10" />
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-4xl font-extralight text-white mb-2">习惯养成</h1>
-            <p className="text-white/80 font-light text-lg">培养良好习惯，坚持每一天</p>
+      {/* 今日进度 */}
+      {habits.length > 0 && (
+        <div className="mb-3 flex items-center gap-3 rounded-2xl border border-[#78aa78]/35 bg-white/70 p-3.5 shadow-[0_4px_14px_rgba(70,120,70,0.10)] backdrop-blur">
+          <div className="text-2xl font-extrabold text-[#2e5e34]">
+            {todayDoneCount}/{habits.length}
           </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-bold">今日已打卡</div>
+            <div className="mt-1.5 h-[7px] rounded-full bg-[#e3f0dd]">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#2e5e34] to-[#5a9367] transition-all"
+                style={{ width: `${habits.length ? (todayDoneCount / habits.length) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+          <div className="flex-none text-right text-xs text-[#7a9a7d]">
+            最高连续
+            <div className="text-[15px] font-bold text-[#2e5e34]">{maxStreak} 天</div>
+          </div>
+        </div>
+      )}
+
+      {/* 习惯列表 */}
+      {habits.length === 0 ? (
+        <div className="rounded-2xl border border-[#78aa78]/35 bg-white/70 p-10 text-center shadow-[0_4px_14px_rgba(70,120,70,0.10)] backdrop-blur">
+          <div className="mb-3 text-4xl">🎯</div>
+          <h3 className="mb-1.5 font-bold">还没有习惯</h3>
+          <p className="mb-5 text-sm text-[#7a9a7d]">创建你的第一个习惯，开始坚持每一天</p>
           <button
+            type="button"
             onClick={() => setShowCreateModal(true)}
-            className="px-8 py-3.5 bg-white/95 text-emerald-700 rounded-full font-medium hover:bg-white hover:shadow-lg hover:scale-105 transition-all text-sm"
+            className="rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-5 py-2 text-sm font-bold text-white"
           >
             + 新建习惯
           </button>
         </div>
-
-        {/* 习惯列表 */}
-        {habits.length === 0 ? (
-          <div className="bg-white/90 backdrop-blur-sm rounded-3xl border border-white/50 p-16 text-center shadow-xl">
-            <div className="w-24 h-24 rounded-3xl bg-emerald-100 shadow-lg flex items-center justify-center mx-auto mb-6">
-              <span className="text-5xl">🎯</span>
-            </div>
-            <h3 className="text-2xl font-light text-gray-900 mb-3">还没有习惯</h3>
-            <p className="text-gray-600 font-light mb-8 max-w-md mx-auto">
-              创建你的第一个习惯，开始养成好习惯的旅程
-            </p>
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="px-8 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-full font-medium hover:shadow-xl hover:scale-105 transition-all duration-300"
-            >
-              创建习惯
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {habits.map((habit) => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                onCheckin={handleCheckin}
-                onCancelCheckin={handleCancelCheckin}
-                onEdit={setEditingHabit}
-                onDelete={handleDeleteHabit}
-                makeupRemaining={Math.max(MAKEUP_CHECKIN_LIMIT_PER_MONTH - monthlyMakeupUsed, 0)}
-                makeupLimit={MAKEUP_CHECKIN_LIMIT_PER_MONTH}
-              />
-            ))}
-          </div>
-        )}
-      </main>
+      ) : (
+        <div className="space-y-2.5">
+          {habits.map((habit) => (
+            <HabitCard
+              key={habit.id}
+              habit={habit}
+              onCheckin={handleCheckin}
+              onCancelCheckin={handleCancelCheckin}
+              onEdit={setEditingHabit}
+              onDelete={handleDeleteHabit}
+              makeupRemaining={makeupRemaining}
+              makeupLimit={MAKEUP_CHECKIN_LIMIT_PER_MONTH}
+            />
+          ))}
+        </div>
+      )}
 
       {/* 习惯表单模态框 */}
       {(showCreateModal || editingHabit) && (
@@ -514,6 +516,6 @@ export default function HabitsPage() {
           }}
         />
       )}
-    </div>
+    </main>
   );
 }
