@@ -53,13 +53,13 @@ const daysUntil = (dateStr: string, today: string) => {
 };
 
 const syncLabel = (updatedAt: string | null) => {
-  if (!updatedAt) return '尚未同步';
+  if (!updatedAt) return '数据保存在云端';
   const mins = Math.max(0, Math.floor((Date.now() - Date.parse(updatedAt)) / 60000));
-  if (mins < 1) return '已与 Obsidian 同步 · 刚刚';
-  if (mins < 60) return `已与 Obsidian 同步 · ${mins}分钟前`;
+  if (mins < 1) return '已同步 · 刚刚';
+  if (mins < 60) return `已同步 · ${mins}分钟前`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `已与 Obsidian 同步 · ${hours}小时前`;
-  return `已与 Obsidian 同步 · ${Math.floor(hours / 24)}天前`;
+  if (hours < 24) return `已同步 · ${hours}小时前`;
+  return `已同步 · ${Math.floor(hours / 24)}天前`;
 };
 
 const money = (v?: number) =>
@@ -604,7 +604,7 @@ export default function HomeSections({ userId }: { userId: string }) {
 
       {/* DDL */}
       <section className="mt-3.5">
-        {sectionTitle('DDL', '与 Obsidian 双向同步')}
+        {sectionTitle('DDL', '按日期排序')}
         <div className={card}>
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
