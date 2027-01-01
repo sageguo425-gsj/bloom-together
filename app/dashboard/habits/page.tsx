@@ -448,7 +448,7 @@ export default function HabitsPage() {
           onClick={() => setShowCreateModal(true)}
           className="flex-none rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-3.5 py-1.5 text-[13px] font-bold text-white"
         >
-          + 新建
+          +
         </button>
       </div>
 
