@@ -64,7 +64,9 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen relative" style={{ background: BG }}>
       {/* 统一导航栏 */}
-      <DashboardNav />
+      <div className="hidden md:block">
+        <DashboardNav />
+      </div>
 
       <div className="pb-20 md:pb-0">{children}</div>
 
