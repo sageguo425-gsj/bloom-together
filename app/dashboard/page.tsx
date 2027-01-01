@@ -10,6 +10,8 @@ import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { addExpForTaskCompletion } from '@/lib/services/expService';
 import { formatFocusMinutes } from '@/lib/utils';
 import ScheduleHub from './components/ScheduleHub';
+import HomeSections from './components/HomeSections';
+import InstallPrompt from './components/InstallPrompt';
 
 interface HabitStats {
   totalHabits: number;
@@ -477,20 +479,10 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="min-h-screen relative flex items-center justify-center">
-        {/* 全屏背景图片 */}
-        <div
-          className="fixed inset-0 bg-cover bg-center bg-no-repeat -z-10"
-          style={{
-            backgroundImage: 'url(https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=2071)',
-            filter: 'brightness(0.85) blur(3px)',
-          }}
-        />
-        {/* 渐变遮罩层 */}
-        <div className="fixed inset-0 bg-gradient-to-br from-emerald-900/30 via-teal-800/20 to-green-900/35 -z-10" />
 
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p className="text-white font-light">加载中...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2e5e34] mx-auto mb-4"></div>
+          <p className="text-[#3d6b42] font-light">加载中...</p>
         </div>
       </div>
     );
@@ -498,20 +490,11 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen relative">
-      {/* 全屏背景图片 */}
-      <div
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat -z-10"
-        style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=2071)',
-          filter: 'brightness(0.85) blur(3px)',
-        }}
-      />
-
-      {/* 渐变遮罩层 */}
-      <div className="fixed inset-0 bg-gradient-to-br from-emerald-900/30 via-teal-800/20 to-green-900/35 -z-10" />
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 pb-24 md:pb-12">
+        <InstallPrompt />
+        {user && <HomeSections userId={user.id} />}
         {/* Welcome Section - 非对称布局 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12 lg:items-stretch">
           {/* 左侧主卡片 - 占2列 */}
