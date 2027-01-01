@@ -18,6 +18,7 @@ const BG =
 
 const MOBILE_NAV = [
   { href: '/dashboard', label: '主页', icon: '⌂' },
+  { href: '/dashboard/projects', label: '项目', icon: '▦' },
   { href: '/dashboard/tasks', label: '任务', icon: '✓' },
   { href: '/dashboard/pomodoro', label: '番茄钟', icon: '◷' },
   { href: '/dashboard/habits', label: '习惯', icon: '♡' },
