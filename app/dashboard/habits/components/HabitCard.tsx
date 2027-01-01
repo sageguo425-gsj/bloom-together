@@ -58,6 +58,9 @@ export default function HabitCard({
   const [monthCount, setMonthCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailMonth, setDetailMonth] = useState(today.slice(0, 7)); // YYYY-MM
+  const [detailDates, setDetailDates] = useState<Set<string>>(new Set());
 
   // 左滑删除
   const [offsetX, setOffsetX] = useState(0);
@@ -98,6 +101,22 @@ export default function HabitCard({
     return () => window.clearTimeout(timeoutId);
   }, [loadCheckins, habit.total_checkins, habit.last_checkin_date]);
 
+  const loadDetailMonth = useCallback(async (ym: string) => {
+    const [y, m] = ym.split('-').map(Number);
+    const last = new Date(y, m, 0).getDate();
+    const { data, error } = await supabase
+      .from('habit_checkins')
+      .select('checkin_date')
+      .eq('habit_id', habit.id)
+      .gte('checkin_date', `${ym}-01`)
+      .lte('checkin_date', `${ym}-${String(last).padStart(2, '0')}`);
+    if (!error) setDetailDates(new Set((data ?? []).map((r) => r.checkin_date as string)));
+  }, [habit.id, supabase]);
+
+  useEffect(() => {
+    if (detailOpen) void loadDetailMonth(detailMonth);
+  }, [detailOpen, detailMonth, loadDetailMonth]);
+
   const todayDone = checkinDates.has(today);
 
   const toggleToday = useCallback(async () => {
@@ -122,7 +141,8 @@ export default function HabitCard({
       setOffsetX(0);
       return;
     }
-    void toggleToday();
+    setDetailMonth(today.slice(0, 7));
+    setDetailOpen(true);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -185,7 +205,7 @@ export default function HabitCard({
         confirmState.type === 'makeup'
           ? await onCheckin(habit.id, undefined, confirmState.date, true)
           : await onCancelCheckin(habit.id, confirmState.date);
-      if (success) await loadCheckins();
+      if (success) { await loadCheckins(); if (detailOpen) await loadDetailMonth(detailMonth); }
     } finally {
       setSubmitting(false);
       setConfirmState(null);
@@ -203,7 +223,7 @@ export default function HabitCard({
             e.stopPropagation();
             setConfirmState({ type: 'delete' });
           }}
-          className="absolute inset-y-0 right-0 grid w-[76px] place-items-center bg-[#d9534f] text-sm font-bold text-white"
+          className={`absolute inset-y-0 right-0 grid w-[76px] place-items-center bg-[#d9534f] text-sm font-bold text-white ${offsetX < 0 ? "visible" : "invisible"}`}
         >
           删除
         </button>
@@ -211,7 +231,7 @@ export default function HabitCard({
         <div
           role="button"
           tabIndex={0}
-          aria-label={`${habit.name}，${todayDone ? '今日已打卡，点击取消' : '点击打卡'}`}
+          aria-label={`${habit.name}，点击查看详情`}
           onClick={handleCardClick}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -223,7 +243,7 @@ export default function HabitCard({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           style={{ transform: `translateX(${offsetX}px)` }}
-          className={`relative cursor-pointer rounded-2xl border border-[#78aa78]/35 bg-white/80 p-3.5 shadow-[0_4px_14px_rgba(70,120,70,0.10)] backdrop-blur ${
+          className={`relative cursor-pointer rounded-2xl border border-[#78aa78]/35 bg-white p-3.5 shadow-[0_4px_14px_rgba(70,120,70,0.10)] backdrop-blur ${
             swiping ? '' : 'transition-transform duration-200'
           } ${submitting ? 'opacity-70' : ''}`}
         >
@@ -235,16 +255,19 @@ export default function HabitCard({
                 连续 {habit.current_streak} 天 · 本月 {monthCount} 次
               </div>
             </div>
-            <div
-              aria-hidden
-              className={`grid h-[46px] w-[46px] flex-none place-items-center rounded-full border-2 text-white ${
+            <button
+              type="button"
+              aria-label={todayDone ? '取消今日打卡' : '今日打卡'}
+              disabled={submitting}
+              onClick={(e) => { e.stopPropagation(); void toggleToday(); }}
+              className={`grid h-[46px] w-[46px] flex-none cursor-pointer place-items-center rounded-full border-2 text-white ${
                 todayDone
                   ? 'border-[#2e5e34] bg-gradient-to-br from-[#2e5e34] to-[#5a9367]'
                   : 'border-[#7fb069] bg-white'
               }`}
             >
               {todayDone && <Check className="h-5 w-5" />}
-            </div>
+            </button>
           </div>
 
           <div className="mt-2.5 flex items-center gap-1.5">
@@ -286,10 +309,97 @@ export default function HabitCard({
         </div>
       </div>
 
+      {/* 详情弹窗：本月打卡日历 */}
+      {detailOpen && (() => {
+        const [y, m] = detailMonth.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        const firstDow = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // 周一=0
+        const cells: (string | null)[] = [
+          ...Array.from({ length: firstDow }, () => null),
+          ...Array.from({ length: lastDay }, (_, i) => `${detailMonth}-${String(i + 1).padStart(2, '0')}`),
+        ];
+        const shiftMonth = (delta: number) => {
+          const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+          setDetailMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+        };
+        const milestones = [
+          { days: 7, icon: '🌱' }, { days: 30, icon: '🌿' },
+          { days: 100, icon: '🌳' }, { days: 365, icon: '🏆' },
+        ];
+        return (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setDetailOpen(false)}>
+            <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-3">
+                <div className="text-3xl leading-none">{habit.icon}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-lg font-bold text-[#1d3320]">{habit.name}</div>
+                  <div className="text-xs text-[#7a9a7d]">连续 {habit.current_streak} 天 · 最长 {habit.longest_streak} 天 · 本月 {detailMonth === today.slice(0, 7) ? monthCount : detailDates.size} 次 · 累计 {habit.total_checkins} 次</div>
+                </div>
+                <button type="button" aria-label="关闭详情" onClick={() => setDetailOpen(false)} className="p-1 text-lg leading-none text-[#93a894]">✕</button>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-sm font-bold text-[#3d6b42]">打卡日历</span>
+                <span className="flex items-center gap-2 text-sm text-[#3d6b42]">
+                  <button type="button" aria-label="上个月" onClick={() => shiftMonth(-1)} className="px-1 text-base">‹</button>
+                  {y}年{m}月
+                  <button type="button" aria-label="下个月" onClick={() => shiftMonth(1)} className="px-1 text-base">›</button>
+                </span>
+              </div>
+              <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[11px] text-[#93a894]">
+                {weekDays.map((d) => <span key={d} className="py-1">{d}</span>)}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {cells.map((date, i) => {
+                  if (!date) return <span key={`empty-${i}`} />;
+                  const done = detailDates.has(date);
+                  const isToday = date === today;
+                  const isFuture = date > today;
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      disabled={isFuture || submitting}
+                      aria-label={`${formatDisplayDate(date)}${done ? ' 已打卡' : ''}`}
+                      onClick={() => {
+                        const idx = (new Date(`${date}T12:00:00+08:00`).getUTCDay() + 6) % 7;
+                        if (date === today) { void toggleToday().then(() => loadDetailMonth(detailMonth)); return; }
+                        if (done) setConfirmState({ type: 'cancel', date });
+                        else if (makeupRemaining <= 0) alert('本月补打卡次数已经用完啦');
+                        else setConfirmState({ type: 'makeup', date, weekLabel: weekDays[idx] });
+                      }}
+                      className={`grid aspect-square place-items-center rounded-xl text-sm ${
+                        done ? 'bg-[#5a9367] font-bold text-white' : 'bg-[#f2f7ef] text-[#5a7a5e]'
+                      } ${isToday ? 'outline outline-2 outline-offset-1 outline-[#2e5e34]' : ''} ${isFuture ? 'cursor-default opacity-35' : 'cursor-pointer'}`}
+                    >
+                      {Number(date.slice(8, 10))}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-center text-[11px] text-[#93a894]">点过去日期可补卡 / 取消打卡</p>
+
+              <div className="mt-4 text-sm font-bold text-[#3d6b42]">成就里程碑</div>
+              <div className="mt-2 grid grid-cols-4 gap-2">
+                {milestones.map((ms) => {
+                  const reached = habit.longest_streak >= ms.days;
+                  return (
+                    <div key={ms.days} className={`rounded-2xl border p-2.5 text-center ${reached ? 'border-[#78aa78]/50 bg-[#eef6ea]' : 'border-[#e3ede0] bg-white opacity-50'}`}>
+                      <div className="text-xl">{ms.icon}</div>
+                      <div className="mt-0.5 text-xs text-[#5a7a5e]">{ms.days}天</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* 确认弹窗：补卡 / 取消打卡 / 删除 */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
           onClick={() => setConfirmState(null)}
         >
           <div
