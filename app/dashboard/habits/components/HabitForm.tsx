@@ -9,7 +9,11 @@ interface HabitFormProps {
   onCancel: () => void;
 }
 
-const HABIT_ICONS = ['🏃', '📚', '💧', '🧘', '🎯', '💪', '🎨', '🎵', '✍️', '🌱', '☕', '🛏️'];
+const HABIT_ICONS = [
+  '📖', '🏃', '🏋️', '🏊', '🧘', '🌅', '🌙', '💧',
+  '✍️', '🎓', '💻', '🗣️', '🥗', '📵', '🐷', '💝',
+  '🤸', '✨', '🎵', '🎨', '📓', '🪞', '🎯', '🌱',
+];
 const HABIT_COLORS = [
   '#10b981', // emerald
   '#3b82f6', // blue
@@ -20,6 +24,10 @@ const HABIT_COLORS = [
   '#06b6d4', // cyan
   '#84cc16', // lime
 ];
+
+const labelClass = 'block text-[13px] font-bold text-[#3d6b42] mt-3.5 mb-1.5';
+const inputClass =
+  'w-full box-border border border-[#78aa78]/45 rounded-xl bg-white px-3 py-[11px] text-[15px] text-[#1d3320] focus:outline-none focus:ring-2 focus:ring-[#5a9367]/50 focus:border-[#5a9367] transition';
 
 export default function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps) {
   const [name, setName] = useState(habit?.name || '');
@@ -32,6 +40,9 @@ export default function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps)
   const [frequencyTimes, setFrequencyTimes] = useState(habit?.frequency.times || 1);
   const [streakGoal, setStreakGoal] = useState(habit?.goal?.streak_days || 30);
   const [totalGoal, setTotalGoal] = useState(habit?.goal?.total_count || 100);
+
+  // 旧习惯的图标若不在新图标集里，并入首位保证能显示选中
+  const iconOptions = HABIT_ICONS.includes(icon) ? HABIT_ICONS : [icon, ...HABIT_ICONS];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,202 +65,160 @@ export default function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps)
     onSubmit(formData);
   };
 
+  const frequencyChip = (type: HabitFrequencyType, text: string) => (
+    <button
+      type="button"
+      onClick={() => setFrequencyType(type)}
+      className={`rounded-full px-[15px] py-1.5 text-[13px] transition ${
+        frequencyType === type
+          ? 'bg-[#2e5e34] text-white border border-[#2e5e34] font-bold'
+          : 'bg-white text-[#3d6b42] border border-[#78aa78]/45'
+      }`}
+    >
+      {text}
+    </button>
+  );
+
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100/50 my-8">
-        <div className="p-8 border-b border-emerald-100/50">
-          <h2 className="text-3xl font-extralight text-gray-900">
-            {habit ? '编辑习惯' : '创建新习惯'}
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1d3320]/35"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-[420px] max-h-[92vh] overflow-y-auto bg-[#f7fbf4] rounded-t-[22px] sm:rounded-[22px] px-[18px] pt-2.5 pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* 拖拽条（手机端） */}
+        <div className="sm:hidden w-10 h-1 rounded-full bg-[#cfe3c8] mx-auto mb-3" />
+
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-extrabold text-[#1d3320]">
+            {habit ? '编辑习惯' : '新建习惯'}
           </h2>
-          <p className="text-gray-600 font-light text-sm mt-2">
-            设定你的习惯目标，开始养成好习惯
-          </p>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="关闭"
+            className="w-[30px] h-[30px] rounded-full bg-[#eef6ea] text-sm text-[#5a7a5e]"
+          >
+            ✕
+          </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
-          {/* 习惯名称 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              习惯名称 *
-            </label>
+        <form onSubmit={handleSubmit}>
+          {/* 名称行：图标预览 + 名称输入 */}
+          <div className="flex gap-2.5 mt-3.5 items-stretch">
+            <div className="w-[54px] flex-none border-2 border-[#2e5e34] bg-[#e3f0dd] rounded-[14px] text-[26px] grid place-items-center">
+              {icon}
+            </div>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
-              placeholder="例如：每天阅读30分钟"
-            />
-          </div>
-
-          {/* 习惯描述 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              习惯描述
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light resize-none"
-              placeholder="描述这个习惯的目的和意义..."
+              className={`${inputClass} flex-1 min-w-0`}
+              placeholder="习惯名称，如：每天阅读 30 分钟"
             />
           </div>
 
           {/* 图标选择 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              选择图标
-            </label>
-            <div className="grid grid-cols-6 gap-3">
-              {HABIT_ICONS.map((iconOption) => (
-                <button
-                  key={iconOption}
-                  type="button"
-                  onClick={() => setIcon(iconOption)}
-                  className={`aspect-square rounded-2xl text-3xl flex items-center justify-center transition-all ${
-                    icon === iconOption
-                      ? 'bg-emerald-100 border-2 border-emerald-500 scale-110'
-                      : 'bg-gray-50 border-2 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50'
-                  }`}
-                >
-                  {iconOption}
-                </button>
-              ))}
-            </div>
+          <label className={labelClass}>图标</label>
+          <div className="grid grid-cols-8 gap-1.5">
+            {iconOptions.map((iconOption) => (
+              <button
+                key={iconOption}
+                type="button"
+                onClick={() => setIcon(iconOption)}
+                className={`w-full aspect-square rounded-xl text-xl grid place-items-center p-0 box-border transition ${
+                  icon === iconOption
+                    ? 'border-2 border-[#2e5e34] bg-[#e3f0dd]'
+                    : 'border-2 border-transparent bg-[#eef6ea]'
+                }`}
+              >
+                {iconOption}
+              </button>
+            ))}
           </div>
 
-          {/* 颜色选择 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              选择颜色
-            </label>
-            <div className="grid grid-cols-8 gap-3">
-              {HABIT_COLORS.map((colorOption) => (
-                <button
-                  key={colorOption}
-                  type="button"
-                  onClick={() => setColor(colorOption)}
-                  className={`aspect-square rounded-2xl transition-all ${
-                    color === colorOption
-                      ? 'ring-4 ring-offset-2 scale-110'
-                      : 'hover:scale-105'
-                  }`}
-                  style={{
-                    backgroundColor: colorOption,
-                  }}
-                />
-              ))}
-            </div>
+          {/* 打卡频率 */}
+          <label className={labelClass}>打卡频率</label>
+          <div className="flex gap-[7px] flex-wrap">
+            {frequencyChip('daily', '每天')}
+            {frequencyChip('weekly', '每周')}
+            {frequencyChip('monthly', '每月')}
           </div>
-
-          {/* 频率设置 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              打卡频率
-            </label>
-            <div className="grid grid-cols-3 gap-3 mb-4">
-              <button
-                type="button"
-                onClick={() => setFrequencyType('daily')}
-                className={`px-4 py-3.5 rounded-2xl border-2 transition-all font-light ${
-                  frequencyType === 'daily'
-                    ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
-                    : 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/30'
-                }`}
-              >
-                每天
-              </button>
-              <button
-                type="button"
-                onClick={() => setFrequencyType('weekly')}
-                className={`px-4 py-3.5 rounded-2xl border-2 transition-all font-light ${
-                  frequencyType === 'weekly'
-                    ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
-                    : 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/30'
-                }`}
-              >
-                每周
-              </button>
-              <button
-                type="button"
-                onClick={() => setFrequencyType('monthly')}
-                className={`px-4 py-3.5 rounded-2xl border-2 transition-all font-light ${
-                  frequencyType === 'monthly'
-                    ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
-                    : 'border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/30'
-                }`}
-              >
-                每月
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {frequencyType === 'daily' && '每天打卡次数'}
-                {frequencyType === 'weekly' && '每周打卡次数'}
-                {frequencyType === 'monthly' && '每月打卡次数'}
-              </label>
-              <input
-                type="number"
-                min="1"
-                max={frequencyType === 'daily' ? 10 : frequencyType === 'weekly' ? 7 : 31}
-                value={frequencyTimes}
-                onChange={(e) => setFrequencyTimes(parseInt(e.target.value))}
-                className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
-              />
-            </div>
+          <div className="flex gap-2 items-center mt-2.5">
+            <input
+              type="number"
+              min="1"
+              max={frequencyType === 'daily' ? 10 : frequencyType === 'weekly' ? 7 : 31}
+              value={frequencyTimes}
+              onChange={(e) => setFrequencyTimes(parseInt(e.target.value))}
+              className={`${inputClass} flex-1 min-w-0`}
+            />
+            <span className="text-[13px] text-[#7a9a7d] flex-none">
+              {frequencyType === 'daily' && '次/天'}
+              {frequencyType === 'weekly' && '次/周'}
+              {frequencyType === 'monthly' && '次/月'}
+            </span>
           </div>
 
           {/* 目标设置 */}
-          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-6">
-            <h3 className="text-sm font-medium text-gray-900 mb-4">目标设置</h3>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  连续打卡目标（天）
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={streakGoal}
-                  onChange={(e) => setStreakGoal(parseInt(e.target.value))}
-                  className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  总打卡目标（次）
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={totalGoal}
-                  onChange={(e) => setTotalGoal(parseInt(e.target.value))}
-                  className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
-                />
-              </div>
-            </div>
+          <label className={labelClass}>目标</label>
+          <div className="flex gap-2 items-center">
+            <input
+              type="number"
+              min="1"
+              value={streakGoal}
+              onChange={(e) => setStreakGoal(parseInt(e.target.value))}
+              className={`${inputClass} flex-1 min-w-0`}
+            />
+            <span className="text-[13px] text-[#7a9a7d] flex-none">连续天</span>
+            <input
+              type="number"
+              min="1"
+              value={totalGoal}
+              onChange={(e) => setTotalGoal(parseInt(e.target.value))}
+              className={`${inputClass} flex-1 min-w-0`}
+            />
+            <span className="text-[13px] text-[#7a9a7d] flex-none">总次数</span>
           </div>
 
-          {/* 按钮 */}
-          <div className="flex gap-3 pt-4">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 px-6 py-3.5 border border-gray-300 text-gray-700 rounded-full font-medium hover:bg-gray-50 transition-all"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              className="flex-1 px-6 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-full font-medium hover:shadow-lg hover:scale-105 transition-all"
-            >
-              {habit ? '保存修改' : '创建习惯'}
-            </button>
+          {/* 颜色选择 */}
+          <label className={labelClass}>颜色</label>
+          <div className="flex gap-[9px] flex-wrap">
+            {HABIT_COLORS.map((colorOption) => (
+              <button
+                key={colorOption}
+                type="button"
+                onClick={() => setColor(colorOption)}
+                aria-label={`颜色 ${colorOption}`}
+                className={`w-[30px] h-[30px] rounded-full p-0 transition ${
+                  color === colorOption
+                    ? 'border-[3px] border-[#2e5e34]'
+                    : 'border-[3px] border-transparent'
+                }`}
+                style={{ backgroundColor: colorOption }}
+              />
+            ))}
           </div>
+
+          {/* 描述（可选，放最后） */}
+          <label className={labelClass}>描述（可选）</label>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={2}
+            className={`${inputClass} resize-y`}
+            placeholder="为什么想养成这个习惯？"
+          />
+
+          <button
+            type="submit"
+            className="w-full mt-[18px] rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] text-white font-bold text-[15px] py-[13px] transition hover:shadow-lg"
+          >
+            {habit ? '保存' : '创建习惯'}
+          </button>
         </form>
       </div>
     </div>
