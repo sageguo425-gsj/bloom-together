@@ -675,19 +675,19 @@ export default function HomeSections({ userId }: { userId: string }) {
                         {sub.expire}
                         {sub.note ? ` · ${sub.note}` : ''}
                       </span>
-                      <span
-                    className={`flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      left !== null && left < 0
-                        ? 'bg-[#fde8e8] text-[#b31e1e]'
-                        : left !== null && left <= 7
-                          ? 'bg-[#fdeeda] text-[#b3541e]'
-                          : 'bg-[#fff3d6] text-[#9a6b12]'
-                    }`}
-                  >
-                    {left === null ? sub.expire : left < 0 ? `已过期 ${-left} 天` : left === 0 ? '今天到期' : `${left} 天后到期`}
-                      </span>
                     </p>
                   </div>
+              <span
+                className={`flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  left !== null && left < 0
+                    ? 'bg-[#fde8e8] text-[#b31e1e]'
+                    : left !== null && left <= 7
+                      ? 'bg-[#fdeeda] text-[#b3541e]'
+                      : 'bg-[#fff3d6] text-[#9a6b12]'
+                }`}
+              >
+                {left === null ? sub.expire : left < 0 ? `已过期 ${-left} 天` : left === 0 ? '今天到期' : `${left} 天后到期`}
+              </span>
                   <button
                     type="button"
                     aria-label="删除订阅"
