@@ -9,7 +9,7 @@ import { TASK_TAG_LABELS, type Task, type TaskTag } from '@/lib/types/task';
 // 待办与 DDL 存 tasks 表；订阅/论文/记账存 home_sync.payload（网页修改带 web_edited_at）。
 
 type Subscription = { name: string; note?: string; expire: string };
-type Paper = { title: string; category?: string; status?: string };
+type Paper = { title: string; category?: string; status?: string; topic?: string; venue?: string; file_id?: string };
 type Account = { name: string; initial: number };
 type Transaction = {
   date: string;
@@ -67,6 +67,72 @@ const money = (v?: number) =>
     ? `¥${v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`
     : '—';
 
+// 本月分类支出树状图：柔和低饱和配色（背景 + 文字）
+const TREEMAP_COLORS = [
+  { bg: '#dcebd2', text: '#3d6b42' }, // 浅绿
+  { bg: '#f7ecc8', text: '#8a6d1f' }, // 浅黄
+  { bg: '#f9dde2', text: '#9c4a5a' }, // 浅粉
+  { bg: '#d8e8f5', text: '#3f6485' }, // 浅蓝
+  { bg: '#e6def2', text: '#5f5290' }, // 浅紫
+  { bg: '#fde8d7', text: '#96603a' }, // 浅橙
+  { bg: '#d5efe9', text: '#35705f' }, // 浅青
+  { bg: '#ece7da', text: '#6d6450' }, // 米灰
+];
+
+type TreemapRect = { name: string; value: number; x: number; y: number; w: number; h: number };
+
+// 简化 squarified treemap：输入按金额降序，输出百分比坐标（0-100）
+function squarify(items: { name: string; value: number }[]): TreemapRect[] {
+  const total = items.reduce((s, i) => s + i.value, 0);
+  if (total <= 0) return [];
+  const rects: TreemapRect[] = [];
+  let x = 0;
+  let y = 0;
+  let w = 100;
+  let h = 100;
+  let rest = items.map((i) => ({ ...i, area: (i.value / total) * 10000 }));
+  const worst = (row: typeof rest, side: number) => {
+    const sum = row.reduce((s, r) => s + r.area, 0);
+    if (sum === 0 || side === 0) return Infinity;
+    const max = Math.max(...row.map((r) => r.area));
+    const min = Math.min(...row.map((r) => r.area));
+    return Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min));
+  };
+  while (rest.length > 0) {
+    const side = Math.min(w, h);
+    let row = [rest[0]];
+    let i = 1;
+    while (i < rest.length && worst([...row, rest[i]], side) <= worst(row, side)) {
+      row = [...row, rest[i]];
+      i += 1;
+    }
+    const rowArea = row.reduce((s, r) => s + r.area, 0);
+    if (w >= h) {
+      const rowW = rowArea / h;
+      let cy = y;
+      for (const r of row) {
+        const rh = r.area / rowW;
+        rects.push({ name: r.name, value: r.value, x, y: cy, w: rowW, h: rh });
+        cy += rh;
+      }
+      x += rowW;
+      w -= rowW;
+    } else {
+      const rowH = rowArea / w;
+      let cx = x;
+      for (const r of row) {
+        const rw = r.area / rowH;
+        rects.push({ name: r.name, value: r.value, x: cx, y, w: rw, h: rowH });
+        cx += rw;
+      }
+      y += rowH;
+      h -= rowH;
+    }
+    rest = rest.slice(row.length);
+  }
+  return rects;
+}
+
 export default function HomeSections({ userId }: { userId: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [today] = useState(shanghaiToday);
@@ -84,6 +150,14 @@ export default function HomeSections({ userId }: { userId: string }) {
   const [editingSub, setEditingSub] = useState<number | null>(null);
   const [paperForm, setPaperForm] = useState({ title: '', category: '', status: STAGES[0] });
   const [dragPaper, setDragPaper] = useState<number | null>(null);
+  const [editingPaper, setEditingPaper] = useState<{
+    index: number;
+    title: string;
+    category: string;
+    status: string;
+    topic: string;
+    venue: string;
+  } | null>(null);
   const [txForm, setTxForm] = useState({
     type: '支出' as '支出' | '收入',
     category: '',
@@ -272,6 +346,44 @@ export default function HomeSections({ userId }: { userId: string }) {
     await savePayload({ ...payload, papers: papers.filter((_, i) => i !== index) });
   };
 
+  const openPaperEditor = (index: number) => {
+    const paper = papers[index];
+    if (!paper) return;
+    setEditingPaper({
+      index,
+      title: paper.title,
+      category: paper.category ?? '',
+      status: paper.status ?? '选题构思',
+      topic: paper.topic ?? '',
+      venue: paper.venue ?? '',
+    });
+  };
+
+  const savePaperEditor = async () => {
+    if (!editingPaper) return;
+    const title = editingPaper.title.trim();
+    if (!title) {
+      alert('论文标题不能为空');
+      return;
+    }
+    const ok = await savePayload({
+      ...payload,
+      papers: papers.map((paper, i) =>
+        i === editingPaper.index
+          ? {
+              ...paper,
+              title,
+              category: editingPaper.category.trim() || undefined,
+              status: editingPaper.status,
+              topic: editingPaper.topic.trim() || undefined,
+              venue: editingPaper.venue.trim() || undefined,
+            }
+          : paper
+      ),
+    });
+    if (ok) setEditingPaper(null);
+  };
+
   // ---- 记账 ----
   const accounting: Accounting = payload.accounting ?? {};
   const accounts = accounting.accounts ?? [];
@@ -304,6 +416,22 @@ export default function HomeSections({ userId }: { userId: string }) {
         today_expense: accounting.today_expense,
         month_balance: accounting.month_balance,
       };
+
+  // 本月分类支出（树状图数据）
+  const categoryExpense = (() => {
+    const map = new Map<string, number>();
+    for (const t of transactions) {
+      if (t.type === '支出' && t.date.startsWith(month)) {
+        const name = t.category?.trim() || '未分类';
+        map.set(name, (map.get(name) ?? 0) + t.amount);
+      }
+    }
+    return [...map.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .filter((i) => i.value > 0)
+      .sort((a, b) => b.value - a.value);
+  })();
+  const treemapRects = squarify(categoryExpense);
 
   const saveAccounting = async (next: Accounting) => {
     const accs = next.accounts ?? [];
@@ -656,14 +784,18 @@ export default function HomeSections({ userId }: { userId: string }) {
                       draggable
                       onDragStart={() => setDragPaper(index)}
                       onDragEnd={() => setDragPaper(null)}
-                      className="mb-1.5 cursor-grab rounded-[10px] border border-[#dcebd6] bg-white p-2 text-xs leading-snug shadow-[0_2px_6px_rgba(70,120,70,0.08)] last:mb-0"
+                      onClick={() => openPaperEditor(index)}
+                      className="mb-1.5 cursor-pointer rounded-[10px] border border-[#dcebd6] bg-white p-2 text-xs leading-snug shadow-[0_2px_6px_rgba(70,120,70,0.08)] last:mb-0"
                     >
                       <div className="flex items-start justify-between gap-1">
                         <span className="flex-1">{paper.title}</span>
                         <button
                           type="button"
                           aria-label="删除论文"
-                          onClick={() => void deletePaper(index)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void deletePaper(index);
+                          }}
                           className={delBtn}
                         >
                           ✕
@@ -672,10 +804,18 @@ export default function HomeSections({ userId }: { userId: string }) {
                       {paper.category ? (
                         <span className="mt-0.5 block text-[#8aa58c]">{paper.category}</span>
                       ) : null}
+                      {paper.topic ? (
+                        <span className="mt-0.5 block text-[#8aa58c]">主题：{paper.topic}</span>
+                      ) : null}
+                      {paper.venue ? (
+                        <span className="mt-0.5 block text-[#8aa58c]">投稿：{paper.venue}</span>
+                      ) : null}
                       <select
                         aria-label="论文阶段"
+                        draggable={false}
                         className="mt-1.5 w-full rounded-lg border border-[#78aa78]/40 bg-white/80 px-1.5 py-1 text-[11px] text-[#3d6b42] outline-none"
                         value={paper.status ?? '选题构思'}
+                        onClick={(e) => e.stopPropagation()}
                         onChange={(e) => void movePaper(index, e.target.value)}
                       >
                         {STAGES.map((s) => (
@@ -741,6 +881,48 @@ export default function HomeSections({ userId }: { userId: string }) {
                 <span className="text-[11px] text-[#7a9a7d]">{item.label}</span>
               </div>
             ))}
+          </div>
+
+          {/* 本月分类支出树状图 */}
+          <div className="mt-3">
+            <p className="mb-2 text-xs font-bold text-[#3d6b42]">本月分类支出</p>
+            {treemapRects.length === 0 ? (
+              <p className="py-2 text-center text-sm text-[#93a894]">本月暂无支出</p>
+            ) : (
+              <div className="relative h-[150px] w-full overflow-hidden rounded-xl">
+                {treemapRects.map((r, idx) => {
+                  const color = TREEMAP_COLORS[idx % TREEMAP_COLORS.length];
+                  const showName = r.w >= 14 && r.h >= 16;
+                  const showValue = r.w >= 10 && r.h >= 12;
+                  return (
+                    <div
+                      key={r.name}
+                      title={`${r.name} ${money(r.value)}`}
+                      className="absolute flex flex-col items-center justify-center overflow-hidden border border-white/70 px-1 text-center"
+                      style={{
+                        left: `${r.x}%`,
+                        top: `${r.y}%`,
+                        width: `${r.w}%`,
+                        height: `${r.h}%`,
+                        backgroundColor: color.bg,
+                        color: color.text,
+                      }}
+                    >
+                      {showName && (
+                        <span className="max-w-full truncate text-xs font-bold leading-tight">
+                          {r.name}
+                        </span>
+                      )}
+                      {showValue && (
+                        <span className="max-w-full truncate text-[11px] leading-tight">
+                          {money(r.value)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {accounts.length > 0 && (
@@ -872,6 +1054,95 @@ export default function HomeSections({ userId }: { userId: string }) {
           )}
         </div>
       </section>
+
+      {/* 论文详情编辑弹窗 */}
+      {editingPaper && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+          onClick={() => setEditingPaper(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#78aa78]/35 bg-white/90 p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] backdrop-blur"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#2e5e34]">编辑论文</h3>
+              <button
+                type="button"
+                aria-label="关闭"
+                onClick={() => setEditingPaper(null)}
+                className={delBtn}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="space-y-3">
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-[#3d6b42]">标题</span>
+                <input
+                  className={`${input} w-full`}
+                  value={editingPaper.title}
+                  onChange={(e) => setEditingPaper({ ...editingPaper, title: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-[#3d6b42]">分类</span>
+                <input
+                  className={`${input} w-full`}
+                  placeholder="如 硕士学位论文"
+                  value={editingPaper.category}
+                  onChange={(e) => setEditingPaper({ ...editingPaper, category: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-[#3d6b42]">阶段</span>
+                <select
+                  aria-label="论文阶段"
+                  className={`${input} w-full`}
+                  value={editingPaper.status}
+                  onChange={(e) => setEditingPaper({ ...editingPaper, status: e.target.value })}
+                >
+                  {STAGES.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-[#3d6b42]">主题</span>
+                <input
+                  className={`${input} w-full`}
+                  placeholder="研究主题"
+                  value={editingPaper.topic}
+                  onChange={(e) => setEditingPaper({ ...editingPaper, topic: e.target.value })}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-[#3d6b42]">投稿去向</span>
+                <input
+                  className={`${input} w-full`}
+                  placeholder="目标期刊 / 会议"
+                  value={editingPaper.venue}
+                  onChange={(e) => setEditingPaper({ ...editingPaper, venue: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingPaper(null)}
+                className="flex-none rounded-xl border border-[#78aa78]/40 bg-white/80 px-3 py-1.5 text-sm font-bold text-[#3d6b42]"
+              >
+                取消
+              </button>
+              <button type="button" onClick={() => void savePaperEditor()} className={addBtn}>
+                保存
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
