@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
   if (action === 'list') {
     const { data, error } = await supabase
       .from('tasks')
-      .select('id,title,date,start_time,status,priority,tags')
+      .select('id,title,date,start_time,status,priority,tags,description')
       .eq('user_id', userId)
       .order('date', { ascending: true });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
