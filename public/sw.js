@@ -1,7 +1,7 @@
 /* Bloom Together Service Worker
    策略：静态资源 cache-first；页面 network-first 回退缓存。
    不缓存 /api/ 与 Supabase 请求（跨源或含 supabase.co 的一律直通）。 */
-const CACHE = 'bloom-together-v1';
+const CACHE = 'bloom-together-v2';
 const SHELL = ['/dashboard', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -26,6 +26,8 @@ self.addEventListener('fetch', (event) => {
   // API 与 Supabase 数据请求不缓存
   if (url.pathname.startsWith('/api/') || url.hostname.endsWith('supabase.co')) return;
   if (url.origin !== self.location.origin) return;
+  // Next.js RSC 数据请求不缓存，避免部署后拿到旧版本数据导致页面加载失败
+  if (url.searchParams.has('_rsc') || request.headers.get('RSC') === '1') return;
 
   const isStatic =
     url.pathname.startsWith('/_next/static/') ||
