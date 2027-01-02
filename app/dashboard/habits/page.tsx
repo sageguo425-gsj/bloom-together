@@ -542,7 +542,7 @@ export default function HabitsPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        <div className="space-y-2.5 lg:grid lg:grid-cols-3 lg:items-start lg:gap-4 lg:space-y-0">
           {habits.map((habit) => (
             <HabitCard
               key={habit.id}
