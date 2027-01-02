@@ -308,7 +308,7 @@ export default function ScheduleHub({ userId, todayTasks: todayTasksProp, onTask
 
   if (loading) return <section className="mb-8 rounded-3xl bg-white/90 p-8 text-emerald-900">正在加载目标地图…</section>;
 
-  return <section className="mx-auto mb-10 max-w-3xl space-y-5" aria-label="阶段复盘">
+  return <section className="mx-auto mb-10 max-w-3xl space-y-5 lg:mt-4 lg:max-w-none" aria-label="阶段复盘">
     {!reviewOnly && <div className="rounded-3xl border border-white/40 bg-gradient-to-br from-emerald-600 via-emerald-600 to-teal-700 p-6 text-white shadow-xl sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div><p className="mb-2 text-xs font-semibold tracking-[.2em] text-emerald-100">YOUR GROWTH MAP</p><h2 className="text-2xl font-light sm:text-3xl">从今天的行动，走向长期目标</h2><p className="mt-2 text-sm text-emerald-50/85">学期定方向，月度抓重点，每周安排可以完成的任务。</p></div>

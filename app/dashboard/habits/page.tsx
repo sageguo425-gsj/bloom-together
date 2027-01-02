@@ -434,7 +434,7 @@ export default function HabitsPage() {
   const maxStreak = habits.reduce((max, habit) => Math.max(max, habit.current_streak), 0);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 text-[#1d3320] sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 text-[#1d3320] sm:px-6 sm:py-10 lg:max-w-[1400px] lg:px-8">
       {/* 顶部 */}
       <div className="mb-3.5 flex items-center justify-between">
         <div>
@@ -489,7 +489,7 @@ export default function HabitsPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
           {habits.map((habit) => (
             <HabitCard
               key={habit.id}

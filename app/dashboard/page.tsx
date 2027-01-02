@@ -7,6 +7,7 @@ import type { User } from '@supabase/supabase-js';
 import ScheduleHub from './components/ScheduleHub';
 import HomeSections from './components/HomeSections';
 import InstallPrompt from './components/InstallPrompt';
+import CalendarSidebar from './components/CalendarSidebar';
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -38,10 +39,15 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen relative">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12 pb-24 md:pb-12">
+      <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 sm:py-12 md:pb-12 lg:max-w-[1400px] lg:px-8">
         <InstallPrompt />
-        {user && <HomeSections userId={user.id} />}
-        {user && <ScheduleHub userId={user.id} reviewOnly />}
+        <div className="lg:flex lg:items-start lg:gap-5">
+          <div className="min-w-0 flex-1">
+            {user && <HomeSections userId={user.id} />}
+            {user && <ScheduleHub userId={user.id} reviewOnly />}
+          </div>
+          <CalendarSidebar />
+        </div>
       </main>
     </div>
   );

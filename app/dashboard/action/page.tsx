@@ -435,7 +435,7 @@ export default function ActionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 text-[#1d3320] sm:px-6 sm:py-10">
+    <main className="mx-auto max-w-3xl px-4 py-6 text-[#1d3320] sm:px-6 sm:py-10 lg:max-w-[1400px] lg:px-8">
       {/* 顶部 */}
       <div className="mb-3.5 flex items-center justify-between">
         <div>
@@ -478,7 +478,7 @@ export default function ActionPage() {
       </div>
 
       {/* 项目卡 */}
-      <div className="space-y-3">
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {visibleProjects.map((project) => {
           const projectTasks = tasks.filter((t) => t.project_id === project.id);
           const doneCount = projectTasks.filter((t) => t.status === 'completed').length;

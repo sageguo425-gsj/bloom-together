@@ -631,9 +631,9 @@ export default function HomeSections({ userId }: { userId: string }) {
     }`;
 
   return (
-    <div className="mx-auto mb-10 max-w-3xl text-[#1d3320]">
+    <div className="mx-auto mb-10 max-w-3xl text-[#1d3320] lg:mb-0 lg:grid lg:max-w-none lg:grid-cols-12 lg:gap-4">
       {/* 横幅 */}
-      <div className="rounded-[18px] bg-gradient-to-br from-[#2e5e34]/90 to-[#588c54]/85 p-[18px] text-white shadow-[0_8px_24px_rgba(46,94,52,0.25)]">
+      <div className="rounded-[18px] lg:order-1 lg:col-span-12 bg-gradient-to-br from-[#2e5e34]/90 to-[#588c54]/85 p-[18px] text-white shadow-[0_8px_24px_rgba(46,94,52,0.25)]">
         <p className="text-[10px] tracking-[3px] opacity-85">PERSONAL WORKSPACE</p>
         <h1 className="mt-1 text-[26px] font-bold leading-tight">Bloom Together</h1>
         <p className="text-xs opacity-90">Grow together, bloom together</p>
@@ -645,7 +645,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       </div>
 
       {/* 今日待办 */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 min-w-0 lg:order-3 lg:col-span-6 lg:mt-0">
         {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`, () => { setEditingTask(null); setNewTodo(''); setNewTodoTime(''); setTodoTag({ projectId: null, habitId: null }); setCreateModal('todo'); })}
         <div className={card}>
           {todayTasks.length === 0 ? (
@@ -667,7 +667,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   >
                     <span className={checkboxCircle(done)}>{done ? '✓' : ''}</span>
                   </button>
-                  <span className={`flex-1 ${done ? 'text-[#93a894] line-through' : ''}`}>
+                  <span className={`min-w-0 flex-1 truncate ${done ? 'text-[#93a894] line-through' : ''}`}>
                     {task.title}
                     {task.start_time ? (
                       <span className="ml-2 text-xs text-[#7a9a7d]">{task.start_time.slice(0, 5)}</span>
@@ -711,7 +711,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* DDL */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 min-w-0 lg:order-4 lg:col-span-6 lg:mt-0">
         {sectionTitle('DDL', '按日期排序', () => { setEditingTask(null); setNewDdl(''); setNewDdlDate(today); setCreateModal('ddl'); })}
         <div className={card}>
           {ddls.length === 0 ? (
@@ -734,7 +734,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   >
                     <span className={checkboxCircle(false)} />
                   </button>
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1 truncate">
                     {ddl.title}
                     <span className="ml-2 text-xs text-[#7a9a7d]">{ddl.date}</span>
                   </span>
@@ -756,9 +756,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* AI 订阅 */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 min-w-0 lg:order-2 lg:col-span-12 lg:mt-0">
         {sectionTitle('AI 订阅列表', '点卡片编辑', () => { setEditingSub(null); setSubForm({ name: '', expire: '', note: '' }); setCreateModal('sub'); })}
-        <div className="space-y-2">
+        <div className="space-y-2 lg:grid lg:grid-cols-3 lg:gap-3 lg:space-y-0">
           {sortedSubs.length === 0 ? (
             <div className={card}>
               <p className="py-1 text-center text-sm text-[#93a894]">暂无订阅</p>
@@ -815,9 +815,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* 论文工作台 */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 min-w-0 lg:order-5 lg:col-span-7 lg:mt-0">
         {sectionTitle('论文工作台', '拖拽或下拉改阶段', () => setCreateModal('paper'))}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {STAGES.map((stage) => {
             const inStage = papers
               .map((paper, index) => ({ paper, index }))
@@ -893,7 +893,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* 记账 */}
-      <section className="mt-3.5">
+      <section className="mt-3.5 min-w-0 lg:order-6 lg:col-span-5 lg:mt-0">
         {sectionTitle('记账', undefined, () => { setAccountingTab('tx'); setCreateModal('accounting'); })}
         <div className={card}>
           <div className="grid grid-cols-4 gap-2 text-center">
