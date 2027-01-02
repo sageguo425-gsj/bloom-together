@@ -171,9 +171,9 @@ export function PartnerPet({
   }
 
   return (
-    <div className="h-full backdrop-blur-xl bg-gradient-to-br from-emerald-50/60 to-teal-50/60 rounded-2xl sm:rounded-3xl shadow-xl border border-white/60 p-4 sm:p-6 flex flex-col">
-      <div className="flex justify-end mb-2">
-        <div className="inline-flex items-center gap-1 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-emerald-700">
+    <div className="h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 flex flex-col">
+      <div className="flex items-center justify-between mb-3"><div className="border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34]">我们的宠物 · {pet?.name || '阿凛'}</div>
+        <div className="inline-flex items-center gap-1 rounded-full bg-[#eef6ea] px-3 py-1 text-xs font-bold text-[#2e5e34]">
           <WalletCards className="w-3.5 h-3.5" />
           可用 {availableExp} EXP
         </div>
@@ -196,12 +196,12 @@ export function PartnerPet({
           label={`成长 · ${growthInfo.stage.label}`}
           value={growthInfo.progress}
           detail={growthInfo.stage.next ? `${growthInfo.current}/${growthInfo.needed}` : '满级'}
-          color="bg-emerald-500"
+          color="bg-[#2e5e34]"
         />
       </div>
 
       <div className={`grid grid-cols-3 gap-2 rounded-2xl transition-all duration-300 ${
-        showFeedHint ? 'bg-white/45 p-2 ring-2 ring-emerald-300/70' : ''
+        showFeedHint ? 'bg-[#f2f8ee] p-2 ring-2 ring-[#9ccb8a]' : ''
       }`}>
         {PET_FOODS.map((food) => {
           const unavailable = availableExp < food.expCost
@@ -215,14 +215,14 @@ export function PartnerPet({
               disabled={isFeeding}
               aria-disabled={unavailable || isFeeding}
               title={food.description}
-              className={`rounded-xl px-2 py-2.5 text-center transition-all hover:bg-white/55 disabled:cursor-wait ${
+              className={`rounded-full border border-[rgba(120,170,120,.35)] bg-[#f7fbf4] px-2 py-2.5 text-center shadow-[4px_5px_10px_rgba(46,94,52,.10)] transition-all hover:bg-[#eef6ea] disabled:cursor-wait ${
                 unavailable ? 'opacity-55' : 'opacity-100'
               }`}
             >
               <span className="block text-3xl mb-1">{food.icon}</span>
-              <span className="block text-sm font-semibold text-gray-900">{food.name}</span>
-              <span className="block text-xs text-gray-500">{food.expCost} EXP</span>
-              <span className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-xs text-emerald-700">
+              <span className="block text-sm font-bold text-[#1d3320]">{food.name}</span>
+              <span className="block text-xs text-[#7a9a7d]">{food.expCost} EXP</span>
+              <span className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-xs font-semibold text-[#3d6b42]">
                 <Sparkles className="w-3 h-3" />
                 {isCurrentFood ? '喂食中' : `成长 +${food.growthGain}`}
               </span>
@@ -231,7 +231,7 @@ export function PartnerPet({
         })}
       </div>
 
-      <div className="mt-2 min-h-5 text-xs text-emerald-700 flex items-center gap-1">
+      <div className="mt-2 min-h-5 text-xs font-semibold text-[#3d6b42] flex items-center gap-1">
         {message && (
           <>
             <Utensils className="w-3.5 h-3.5" />
@@ -256,11 +256,11 @@ function StatusBar({
 }) {
   return (
     <div>
-      <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
+      <div className="flex items-center justify-between text-xs font-semibold text-[#3d6b42] mb-1">
         <span>{label}</span>
         <span>{detail}</span>
       </div>
-      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+      <div className="h-2 rounded-full bg-[#e3f0dd] overflow-hidden">
         <div
           className={`h-full rounded-full ${color} transition-all duration-500`}
           style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}

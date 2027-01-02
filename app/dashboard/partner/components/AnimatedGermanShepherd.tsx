@@ -1,7 +1,15 @@
 'use client'
 
-import Image from 'next/image'
+import { useEffect, useMemo, useState } from 'react'
 import { HandHeart, Utensils } from 'lucide-react'
+import {
+  PET_STAGE1,
+  PET_STAGE2,
+  PET_STAGE3,
+  PET_SLEEP,
+  PET_TILT,
+  PET_WAVE,
+} from './petImages'
 
 interface AnimatedGermanShepherdProps {
   stageIndex?: number
@@ -16,6 +24,10 @@ interface AnimatedGermanShepherdProps {
   onPetPointerDown?: (event: React.PointerEvent<HTMLDivElement>) => void
 }
 
+// 5 个成长阶段 → 3 张形象图，尺寸随等级明显变大
+const STAGE_IMAGES = [PET_STAGE1, PET_STAGE1, PET_STAGE2, PET_STAGE2, PET_STAGE3]
+const STAGE_HEIGHTS = [150, 170, 190, 215, 240]
+
 export function AnimatedGermanShepherd({
   stageIndex = 0,
   hunger = 70,
@@ -28,99 +40,198 @@ export function AnimatedGermanShepherd({
   onPetClick,
   onPetPointerDown,
 }: AnimatedGermanShepherdProps) {
-  const stageScale = [0.78, 0.86, 0.94, 1, 1.06][stageIndex] ?? 0.94
+  const idx = Math.min(Math.max(stageIndex, 0), 4)
+  const petHeight = STAGE_HEIGHTS[idx]
+  // hunger 语义为饱腹感：越高越饱（见 petService：喂食 hungerGain 增加，<25 为饿）
   const isHungry = hunger < 30
-  const isHappy = happiness > 75 || isFeeding || isPetting
+  const isLowMood = happiness < 30
   const satietyValue = Math.min(Math.max(Math.round(hunger), 0), 100)
 
+  const [hour, setHour] = useState(() => new Date().getHours())
+  useEffect(() => {
+    const t = window.setInterval(() => setHour(new Date().getHours()), 60_000)
+    return () => window.clearInterval(t)
+  }, [])
+  const isNight = hour >= 22 || hour < 7
+  const isSleepy = isNight || isLowMood || hunger < 15
+
+  // 随机小动作：每 8-15 秒歪头 1.5 秒
+  const [tilting, setTilting] = useState(false)
+  useEffect(() => {
+    let alive = true
+    let timer: number
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          if (!alive) return
+          setTilting(true)
+          window.setTimeout(() => {
+            if (!alive) return
+            setTilting(false)
+            schedule()
+          }, 1500)
+        },
+        8000 + Math.random() * 7000
+      )
+    }
+    schedule()
+    return () => {
+      alive = false
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  // 点宠物打招呼：本地保持 1.4 秒（isPetting 期间也保持）
+  const [waving, setWaving] = useState(false)
+  const handlePetClick = () => {
+    setWaving(true)
+    window.setTimeout(() => setWaving(false), 1400)
+    onPetClick?.()
+  }
+  const showWave = waving || isPetting
+
+  const hearts = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => ({
+        id: i,
+        left: 18 + Math.random() * 64,
+        delay: Math.random() * 0.5,
+        size: 14 + Math.random() * 14,
+      })),
+    [showWave]
+  )
+
+  const currentImage = showWave
+    ? PET_WAVE
+    : isFeeding
+      ? PET_TILT
+      : isSleepy
+        ? PET_SLEEP
+        : tilting
+          ? PET_TILT
+          : STAGE_IMAGES[idx]
+
   return (
-    <div className="group relative flex w-full max-w-[360px] flex-col items-center justify-end pt-10 outline-none">
-      <div className="absolute right-0 top-0 z-30 flex translate-y-1 gap-2 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
-        <button
-          type="button"
-          onClick={onFeedClick}
-          onPointerDown={(event) => event.stopPropagation()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-3.5 py-2 text-sm font-semibold text-emerald-700 shadow-lg shadow-emerald-950/10 backdrop-blur-sm transition-all hover:bg-emerald-50 hover:shadow-md"
+    <div className="group relative flex w-full max-w-[380px] flex-col items-center outline-none">
+      {/* 草地小场景 */}
+      <div className="relative w-full overflow-hidden rounded-[20px] border border-[rgba(120,170,120,.3)] bg-gradient-to-b from-[#eef7e6] via-[#e3f0dd] to-[#cfe6c2] shadow-[6px_8px_16px_rgba(46,94,52,.14)]">
+        {/* 远山与太阳/月亮 */}
+        <div className="pointer-events-none absolute -left-10 top-8 h-28 w-44 rounded-[50%] bg-[#b9dcab]/70" />
+        <div className="pointer-events-none absolute -right-12 top-12 h-32 w-48 rounded-[50%] bg-[#a8d29a]/60" />
+        <div className="pointer-events-none absolute right-5 top-4 text-2xl opacity-90">
+          {isNight ? '🌙' : '☀️'}
+        </div>
+        {/* 草地 */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 rounded-t-[50%] bg-gradient-to-b from-[#9ccb8a] to-[#7fb56e]" />
+        <div className="pointer-events-none absolute bottom-2 left-4 text-sm">🌿</div>
+        <div className="pointer-events-none absolute bottom-3 right-6 text-sm">🌼</div>
+        <div className="pointer-events-none absolute bottom-1 right-16 text-xs">🌱</div>
+
+        {/* 悬浮操作按钮 */}
+        <div className="absolute right-3 top-3 z-30 flex gap-2 opacity-0 transition-all duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          <button
+            type="button"
+            onClick={onFeedClick}
+            onPointerDown={(event) => event.stopPropagation()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(120,170,120,.4)] bg-white/95 px-3.5 py-2 text-sm font-semibold text-[#2e5e34] shadow-md transition-all hover:bg-[#eef6ea]"
+          >
+            <Utensils className="h-3.5 w-3.5" />
+            喂食
+          </button>
+          <button
+            type="button"
+            onClick={handlePetClick}
+            onPointerDown={(event) => event.stopPropagation()}
+            className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white/95 px-3.5 py-2 text-sm font-semibold text-rose-600 shadow-md transition-all hover:bg-rose-50"
+          >
+            <HandHeart className="h-3.5 w-3.5" />
+            抚摸
+          </button>
+        </div>
+
+        {showHungryHint && isHungry && !isFeeding && !isSleepy && (
+          <div className="absolute left-4 top-4 z-20 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-amber-700 shadow-sm">
+            有点饿啦 🍖
+          </div>
+        )}
+
+        {/* 宠物本体 */}
+        <div
+          className="relative z-10 flex cursor-pointer flex-col items-center justify-end pt-8"
+          style={{ minHeight: petHeight + 46 }}
+          onClick={handlePetClick}
+          onPointerDown={onPetPointerDown}
+          role="button"
+          aria-label="摸摸德牧"
         >
-          <Utensils className="h-3.5 w-3.5" />
-          喂食
-        </button>
-        <button
-          type="button"
-          onClick={onPetClick}
-          onPointerDown={(event) => event.stopPropagation()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-3.5 py-2 text-sm font-semibold text-rose-600 shadow-lg shadow-rose-950/10 backdrop-blur-sm transition-all hover:bg-rose-50 hover:shadow-md"
-        >
-          <HandHeart className="h-3.5 w-3.5" />
-          抚摸
-        </button>
+          <div
+            className={isFeeding ? 'animate-bounce' : 'animate-[pet-breathe_3s_ease-in-out_infinite]'}
+            style={{ height: petHeight }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={currentImage}
+              alt="背着小书包的德牧宠物"
+              draggable={false}
+              className="h-full w-auto select-none object-contain drop-shadow-[0_10px_14px_rgba(46,94,52,.25)] transition-all duration-500"
+            />
+          </div>
+          {/* 脚下阴影 */}
+          <div className="mb-3 -mt-1 h-3.5 w-36 animate-[pet-shadow_3s_ease-in-out_infinite] rounded-[50%] bg-[#2e5e34]/25 blur-[3px]" />
+        </div>
+
+        {/* 爱心粒子 */}
+        {showWave &&
+          hearts.map((h) => (
+            <span
+              key={h.id}
+              className="pointer-events-none absolute bottom-24 z-20 animate-[pet-heart_1.4s_ease-out_forwards] text-rose-500"
+              style={{
+                left: `${h.left}%`,
+                fontSize: h.size,
+                animationDelay: `${h.delay}s`,
+                opacity: 0,
+              }}
+            >
+              ♥
+            </span>
+          ))}
+
+        {/* 喂食掉落 */}
+        {isFeeding && (
+          <>
+            <span className="pointer-events-none absolute left-[30%] top-6 z-20 animate-[pet-drop_1s_ease-in_infinite] text-2xl">🦴</span>
+            <span className="pointer-events-none absolute left-[52%] top-2 z-20 animate-[pet-drop_1.2s_ease-in_infinite] text-xl" style={{ animationDelay: '0.25s' }}>🥩</span>
+            <span className="pointer-events-none absolute left-[68%] top-8 z-20 animate-[pet-drop_1.1s_ease-in_infinite] text-2xl" style={{ animationDelay: '0.5s' }}>✨</span>
+          </>
+        )}
+
+        {/* 睡觉 Zzz */}
+        {isSleepy && !showWave && !isFeeding && (
+          <>
+            <span className="pointer-events-none absolute right-[24%] top-16 z-20 animate-[pet-zzz_2.4s_ease-in-out_infinite] text-lg font-bold text-[#5a9367]">Z</span>
+            <span className="pointer-events-none absolute right-[19%] top-10 z-20 animate-[pet-zzz_2.4s_ease-in-out_infinite] text-2xl font-bold text-[#5a9367]" style={{ animationDelay: '0.8s' }}>Z</span>
+            <span className="pointer-events-none absolute right-[13%] top-4 z-20 animate-[pet-zzz_2.4s_ease-in-out_infinite] text-3xl font-bold text-[#2e5e34]" style={{ animationDelay: '1.6s' }}>Z</span>
+          </>
+        )}
       </div>
 
-      <div className="relative flex w-full items-end justify-center">
+      {/* 饱腹感 */}
       <div
-        className={`pointer-events-none absolute bottom-2 h-12 w-56 rounded-full bg-emerald-950/15 blur-sm transition-all duration-500 ${
-          isFeeding || isPetting ? 'scale-110 opacity-80' : 'opacity-60'
+        className={`relative z-20 mt-3 w-[min(78%,230px)] rounded-full border border-[rgba(120,170,120,.35)] bg-white/95 px-3.5 py-2 shadow-[6px_8px_16px_rgba(46,94,52,.12)] transition-all duration-200 ${
+          satietyMode === 'hover'
+            ? 'translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100'
+            : ''
         }`}
-      />
-
-      <div
-        onPointerDown={onPetPointerDown}
-        className={`relative z-10 w-full transition-all duration-500 ${
-          isFeeding
-            ? 'animate-bounce'
-          : isHappy
-              ? 'animate-[pet-breathe_2.2s_ease-in-out_infinite]'
-              : 'animate-[pet-breathe_3.2s_ease-in-out_infinite]'
-        }`}
-        style={{
-          transform: `scale(${stageScale})`,
-          filter: isHungry ? 'saturate(0.9) brightness(0.94)' : 'drop-shadow(0 18px 22px rgba(15, 23, 42, 0.22))',
-        }}
       >
-        <Image
-          src="/pets/german-shepherd-puppy.png"
-          alt="可爱又帅气的德牧宠物"
-          width={420}
-          height={368}
-          className="h-auto w-full select-none object-contain"
-          sizes="(min-width: 640px) 210px, 0px"
-        />
-      </div>
-
-      {showHungryHint && isHungry && !isFeeding && (
-        <div className="absolute left-8 top-8 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-amber-700 shadow-sm">
-          有点饿啦
-        </div>
-      )}
-
-      {isFeeding && (
-        <>
-          <span className="absolute right-16 top-8 text-2xl animate-[pet-float_1.2s_ease-in-out_infinite]">✨</span>
-          <span className="absolute right-8 top-20 text-xl animate-[pet-float_1.4s_ease-in-out_infinite]">💚</span>
-        </>
-      )}
-
-      {isPetting && (
-        <>
-          <span className="absolute left-16 top-14 text-2xl animate-[pet-float_1.1s_ease-in-out_infinite]">💕</span>
-          <span className="absolute left-8 top-24 text-xl animate-[pet-float_1.35s_ease-in-out_infinite]">✨</span>
-        </>
-      )}
-      </div>
-
-      <div className={`relative z-20 mt-1 w-[min(74%,220px)] rounded-full border border-white/70 bg-white/90 px-3 py-2 shadow-lg shadow-emerald-950/10 backdrop-blur-sm transition-all duration-200 ${
-        satietyMode === 'hover'
-          ? 'translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100'
-          : ''
-      }`}>
-        <div className="mb-1 flex items-center justify-between text-xs font-medium text-gray-700">
+        <div className="mb-1 flex items-center justify-between text-xs font-medium text-[#3d6b42]">
           <span>饱腹感</span>
-          <span className={isHungry ? 'text-amber-700' : 'text-emerald-700'}>{satietyValue}/100</span>
+          <span className={isHungry ? 'text-amber-700' : 'text-[#2e5e34]'}>{satietyValue}/100</span>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-emerald-100">
+        <div className="h-2 overflow-hidden rounded-full bg-[#e3f0dd]">
           <div
             className={`h-full rounded-full transition-all duration-500 ${
-              isHungry ? 'bg-amber-400' : 'bg-gradient-to-r from-emerald-400 to-teal-500'
+              isHungry ? 'bg-amber-400' : 'bg-gradient-to-r from-[#5a9367] to-[#2e5e34]'
             }`}
             style={{ width: `${satietyValue}%` }}
           />
@@ -131,23 +242,59 @@ export function AnimatedGermanShepherd({
         @keyframes pet-breathe {
           0%,
           100% {
-            transform: translateY(0) scale(${stageScale});
+            transform: translateY(0);
           }
           50% {
-            transform: translateY(-5px) scale(${stageScale});
+            transform: translateY(-6px);
           }
         }
-
-        @keyframes pet-float {
+        @keyframes pet-shadow {
+          0%,
+          100% {
+            transform: scaleX(1);
+            opacity: 0.75;
+          }
+          50% {
+            transform: scaleX(0.86);
+            opacity: 0.5;
+          }
+        }
+        @keyframes pet-heart {
           0% {
-            transform: translateY(8px) scale(0.8);
+            transform: translateY(0) scale(0.7);
             opacity: 0;
           }
-          45% {
+          25% {
             opacity: 1;
           }
           100% {
-            transform: translateY(-18px) scale(1.05);
+            transform: translateY(-90px) scale(1.15) rotate(10deg);
+            opacity: 0;
+          }
+        }
+        @keyframes pet-drop {
+          0% {
+            transform: translateY(-14px) rotate(-8deg);
+            opacity: 0;
+          }
+          30% {
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(90px) rotate(12deg);
+            opacity: 0;
+          }
+        }
+        @keyframes pet-zzz {
+          0% {
+            transform: translateY(6px) scale(0.8);
+            opacity: 0;
+          }
+          40% {
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(-16px) scale(1.1);
             opacity: 0;
           }
         }
