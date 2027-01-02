@@ -196,7 +196,7 @@ export default async function PartnerPage() {
   return (
     <main className="mx-auto max-w-3xl px-3.5 pb-24 pt-5 lg:max-w-[1240px] lg:px-8 lg:pb-16 lg:pt-8">
       <div className="lg:rounded-[32px] lg:bg-[linear-gradient(160deg,#f3f8ec_0%,#fdf3f0_55%,#f6faf1_100%)] lg:p-7">
-      <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:[grid-template-areas:'header_header'_'pet_habits'_'pet_goals'_'today_messages']">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:[grid-template-areas:'header_header'_'pet_stats'_'pet_habits'_'pet_goals'_'messages_today']">
       <div className="lg:[grid-area:header]">
         <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
       </div>
@@ -207,6 +207,14 @@ export default async function PartnerPage() {
         {statCard(`${activeProjects?.length || 0}个`, '活跃项目')}
       </div>
 
+      <section className="hidden lg:block lg:[grid-area:stats]">
+        <div className="grid grid-cols-3 text-center lg:rounded-[28px] lg:border lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-3.5 lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]">
+          <div><div className="text-[20px] font-extrabold leading-tight text-[#2e5e34]">{todayTasksCompleted}/{todayTasksTotal}</div><div className="text-[11px] text-[#8aa583]">今日任务</div></div>
+          <div><div className="text-[20px] font-extrabold leading-tight text-[#2e5e34]">{habitsChecked}个</div><div className="text-[11px] text-[#8aa583]">习惯打卡</div></div>
+          <div><div className="text-[20px] font-extrabold leading-tight text-[#2e5e34]">{activeProjects?.length || 0}个</div><div className="text-[11px] text-[#8aa583]">活跃项目</div></div>
+        </div>
+      </section>
+
       <section className="lg:[grid-area:habits]">
         {secTitle('一起打卡', 'TOGETHER · 一起打卡')}
         <CoupleHabits coupleKey={coupleKey} myId={user.id} partnerId={partner.id} myName={myName} partnerName={partnerName} />
@@ -215,11 +223,6 @@ export default async function PartnerPage() {
       <section className="lg:[grid-area:today]">
         {secTitle('对方今天', 'HER DAY · 她今天')}
         <PartnerToday incomplete={todayIncompleteTasksWithProjectTitles} completed={completedTodayTasksWithProjectTitles} />
-        <div className="mt-3 hidden grid-cols-3 text-center lg:grid lg:rounded-[28px] lg:border lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[26px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]">
-          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{todayTasksCompleted}/{todayTasksTotal}</div><div className="text-[11px] text-[#8aa583]">今日任务</div></div>
-          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{habitsChecked}个</div><div className="text-[11px] text-[#8aa583]">习惯打卡</div></div>
-          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{activeProjects?.length || 0}个</div><div className="text-[11px] text-[#8aa583]">活跃项目</div></div>
-        </div>
       </section>
 
       <section className="lg:[grid-area:messages]">
