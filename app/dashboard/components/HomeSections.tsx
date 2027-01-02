@@ -629,13 +629,6 @@ export default function HomeSections({ userId }: { userId: string }) {
     `grid h-[14px] w-[14px] place-items-center rounded-full border-2 text-[9px] leading-none text-white ${
       done ? 'border-[#2e5e34] bg-[#2e5e34]' : 'border-[#5a9367] bg-white'
     }`;
-  const timelineLine = (show: boolean) =>
-    show ? (
-      <span
-        aria-hidden
-        className="absolute left-[12px] top-1/2 h-full w-[2px] rounded-full bg-[#5a9367]/35"
-      />
-    ) : null;
 
   return (
     <div className="mx-auto mb-10 max-w-3xl text-[#1d3320]">
@@ -658,15 +651,14 @@ export default function HomeSections({ userId }: { userId: string }) {
           {todayTasks.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">今天暂无待办</p>
           ) : (
-            todayTasks.map((task, idx) => {
+            todayTasks.map((task) => {
               const done = task.status === 'completed';
               return (
                 <div
                   key={task.id}
                   onClick={() => openEditTodo(task)}
-                  className="relative flex cursor-pointer items-center gap-2 py-2 text-sm"
+                  className="flex cursor-pointer items-center gap-2 border-b border-dashed border-[#78aa78]/25 py-2 text-sm last:border-none"
                 >
-                  {timelineLine(todayTasks.length >= 2 && idx < todayTasks.length - 1)}
                   <button
                     type="button"
                     aria-label={done ? '标记未完成' : '标记完成'}
@@ -725,16 +717,15 @@ export default function HomeSections({ userId }: { userId: string }) {
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
           ) : (
-            ddls.map((ddl, idx) => {
+            ddls.map((ddl) => {
               const left = daysUntil(ddl.date, today);
               const hot = left !== null && left <= 3;
               return (
                 <div
                   key={ddl.id}
                   onClick={() => openEditDdl(ddl)}
-                  className="relative flex cursor-pointer items-center gap-2 py-2 text-sm"
+                  className="flex cursor-pointer items-center gap-2 border-b border-dashed border-[#78aa78]/25 py-2 text-sm last:border-none"
                 >
-                  {timelineLine(ddls.length >= 2 && idx < ddls.length - 1)}
                   <button
                     type="button"
                     aria-label="标记完成"
