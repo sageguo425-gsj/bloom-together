@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 // 数据访问：SUPABASE_SERVICE_ROLE_KEY（仅服务端，绝不下发前端）
 
 type SyncItem = { title: string; date: string; done?: boolean };
+type TodoSyncItem = { title: string; date: string; done?: boolean; important?: boolean };
 
 function adminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -84,6 +85,44 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ results });
   }
 
+
+  if (action === 'upsert-todo') {
+    // Obsidian 今日待办 -> 网站普通待办（description 为空，与 DDL 区分）
+    const items = (body.items ?? []) as TodoSyncItem[];
+    const results: { title: string; date: string; op: string }[] = [];
+    for (const item of items) {
+      if (!item.title || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+      const { data: existing } = await supabase
+        .from('tasks')
+        .select('id,status')
+        .eq('user_id', userId)
+        .eq('title', item.title)
+        .eq('date', item.date)
+        .limit(1);
+      if (existing && existing.length > 0) {
+        if (item.done && existing[0].status !== 'completed') {
+          await supabase.from('tasks').update({ status: 'completed' }).eq('id', existing[0].id);
+          results.push({ title: item.title, date: item.date, op: 'completed' });
+        } else {
+          results.push({ title: item.title, date: item.date, op: 'exists' });
+        }
+      } else {
+        const { error } = await supabase.from('tasks').insert([
+          {
+            user_id: userId,
+            title: item.title,
+            date: item.date,
+            priority: item.important ? 'high' : 'medium',
+            status: item.done ? 'completed' : 'pending',
+            tags: [],
+            description: '',
+          },
+        ]);
+        results.push({ title: item.title, date: item.date, op: error ? `error:${error.message}` : 'created' });
+      }
+    }
+    return NextResponse.json({ results });
+  }
 
   if (action === 'home') {
     const payload = body.payload;
