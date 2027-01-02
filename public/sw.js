@@ -1,7 +1,7 @@
 /* Bloom Together Service Worker
    策略：静态资源 cache-first；页面 network-first 回退缓存。
    不缓存 /api/ 与 Supabase 请求（跨源或含 supabase.co 的一律直通）。 */
-const CACHE = 'bloom-together-v2';
+const CACHE = 'bloom-together-v3';
 const SHELL = ['/dashboard', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -48,14 +48,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 页面：network-first，失败回退缓存
+  // 页面：只走网络不写缓存，避免部署后旧 HTML 引用已删除的静态文件导致样式丢失
+  if (request.mode === 'navigate') return;
   event.respondWith(
-    fetch(request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
-        return res;
-      })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/dashboard')))
+    fetch(request).catch(() => caches.match(request))
   );
 });
