@@ -44,7 +44,7 @@ const MOBILE_NAV = [
   { href: '/dashboard', label: '主页' },
   { href: '/dashboard/action', label: '行动' },
   { href: '/dashboard/habits', label: '习惯' },
-  { href: '/dashboard/partner', label: '伴侣' },
+  { href: '/dashboard/partner', label: '恋爱' },
 ];
 
 export default function DashboardLayout({

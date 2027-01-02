@@ -45,9 +45,9 @@ export function PartnerInvitation() {
           <Heart className="w-10 h-10 text-white" />
         </div>
 
-        <h1 className="text-3xl font-bold mb-4">伴侣空间</h1>
+        <h1 className="text-3xl font-bold mb-4">恋爱空间</h1>
         <p className="text-gray-600 mb-8">
-          邀请你的伴侣一起规划，互相鼓励，共同成长
+          邀请你的恋爱对象一起规划，互相鼓励，共同成长
         </p>
 
         {success ? (
@@ -59,7 +59,7 @@ export function PartnerInvitation() {
             </div>
             <h3 className="text-lg font-semibold text-green-900 mb-2">邀请已发送！</h3>
             <p className="text-green-700">
-              我们已经向 {email} 发送了邀请，等待对方接受后即可开始使用伴侣空间功能。
+              我们已经向 {email} 发送了邀请，等待对方接受后即可开始使用恋爱空间功能。
             </p>
           </div>
         ) : (
@@ -71,7 +71,7 @@ export function PartnerInvitation() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="输入伴侣的邮箱地址"
+                  placeholder="输入恋爱对象的邮箱地址"
                   className="w-full pl-10 pr-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                   onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                 />
@@ -93,8 +93,8 @@ export function PartnerInvitation() {
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-left">
               <h4 className="font-semibold text-blue-900 mb-2">功能介绍：</h4>
               <ul className="text-sm text-blue-800 space-y-1">
-                <li>• 查看伴侣的今日任务、习惯打卡和项目进度</li>
-                <li>• 给伴侣的任务和打卡点赞鼓励</li>
+                <li>• 查看对方的今日任务、习惯打卡和项目进度</li>
+                <li>• 给对方的任务和打卡点赞鼓励</li>
                 <li>• 双人留言板，随时交流和支持</li>
                 <li>• 创建共同目标，一起完成挑战</li>
                 <li>• 完善的隐私保护，只能看到共享的内容</li>

@@ -237,10 +237,10 @@ export function PartnerPet({
   }
 
   return (
-    <div className="relative h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 flex flex-col overflow-hidden">
+    <div className="relative h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 lg:rounded-[28px] lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[30px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)] flex flex-col overflow-hidden">
       <div className="flex items-center justify-between mb-1">
-        <div className="border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34]">
-          我们的宠物 · {pet?.name || '阿凛'}
+        <div className="border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34] lg:border-none lg:pl-0 lg:text-xs lg:font-bold lg:tracking-[0.22em] lg:text-[#8aa583]">
+          <span className="lg:hidden">我们的宠物 · </span><span className="hidden lg:inline">OUR PET · </span>{pet?.name || '阿凛'}
         </div>
         <div className="rounded-full bg-[#eef6ea] px-3 py-1 text-xs font-bold text-[#2e5e34]">
           {growthInfo.stage.label}

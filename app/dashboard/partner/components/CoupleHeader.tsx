@@ -89,15 +89,43 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
   const inputCls = 'w-full box-border rounded-xl border border-[#78aa78]/45 bg-white px-3 py-[11px] text-[15px] outline-none focus:border-[#2e5e34]'
   const labelCls = 'mb-1.5 mt-3.5 block text-[13px] font-bold text-[#3d6b42]'
 
+  const encourageLabel = encourageState === 'sending' ? '发送中…' : encourageState === 'sent' ? '已发送 ♥' : encourageState === 'failed' ? '发送失败，点我重试' : '♥ 鼓励一下'
   return (
     <div>
+      {/* 桌面端居中标题区 */}
+      <div className="hidden text-center lg:block lg:py-4">
+        <div className="flex items-center justify-center">
+          <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#9cc49a] to-[#3d7a44] text-[26px] font-extrabold text-white shadow-[0_14px_30px_rgba(61,122,68,.35)]">{myName.charAt(0).toUpperCase()}</div>
+          <div className="z-[3] -mx-3 grid h-10 w-10 place-items-center rounded-full bg-white text-lg text-[#e06a8a] shadow-[0_8px_20px_rgba(224,106,138,.35)]">♥</div>
+          <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#f6c3d2] to-[#e06a8a] text-2xl font-extrabold text-white shadow-[0_14px_30px_rgba(224,106,138,.35)]">{partnerName.charAt(0).toUpperCase()}</div>
+        </div>
+        <div className="mt-4 text-[13px] font-bold tracking-[0.3em] text-[#8aa583]">TOGETHER FOR</div>
+        <button type="button" onClick={openSettings} className="cursor-pointer border-none bg-transparent text-[54px] font-extrabold leading-[1.1] text-[#2e5e34]">
+          {togetherDays !== null ? <>{togetherDays} <span className="text-xl font-bold">天</span></> : '设置在一起的日子'}
+        </button>
+        <div className="text-[13px] text-[#7a9a7d]">{myName} ♥ {partnerName}{settings?.together_since ? ` · 自 ${settings.together_since.replace(/-/g, ' / ')}` : ''}</div>
+        <div className="mt-[18px] flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onClick={openSettings} className="cursor-pointer rounded-full border border-[#8caf82]/30 bg-white/85 px-5 py-2.5 text-sm text-[#24351f]">
+            {settings?.next_meet_date
+              ? meetIn !== null && meetIn > 0
+                ? <>🌿 还有 <b className="text-[#2e5e34]">{meetIn} 天</b>见面 · {fmtDate(settings.next_meet_date)}{settings.next_meet_note ? ` ${settings.next_meet_note}` : ''} <span className="text-[#9db8a0]">✎</span></>
+                : meetIn === 0 ? <>🌿 今天见面！🎉 <span className="text-[#9db8a0]">✎</span></>
+                : <>🌿 见面日期已过期，改个日期吧 <span className="text-[#9db8a0]">✎</span></>
+              : <>🌿 还没有设置见面日期 <span className="text-[#9db8a0]">✎</span></>}
+          </button>
+          <button type="button" onClick={() => void encourage()} disabled={encourageState === 'sending'} className="relative z-10 cursor-pointer rounded-full border-none bg-gradient-to-r from-[#e06a8a] to-[#ef8fab] px-[26px] py-[11px] text-sm font-bold text-white shadow-[0_10px_24px_rgba(224,106,138,.4)] transition-transform active:scale-95 disabled:opacity-60">
+            {encourageLabel}
+          </button>
+        </div>
+      </div>
+      <div className="lg:hidden">
       <div className="flex items-center gap-3">
         <div className="flex flex-none">
           <div className="grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#2e5e34] text-lg font-extrabold text-white">{myName.charAt(0).toUpperCase()}</div>
           <div className="-ml-3.5 grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#e8a13c] text-lg font-extrabold text-white">{partnerName.charAt(0).toUpperCase()}</div>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xl font-extrabold text-[#1d3320]">伴侣空间</div>
+          <div className="text-xl font-extrabold text-[#1d3320]">恋爱空间</div>
           <button type="button" onClick={openSettings} className="text-left text-xs text-[#7a9a7d]">
             {togetherDays !== null ? `在一起第 ${togetherDays} 天` : '点这里设置在一起的日子'}
           </button>
@@ -138,6 +166,8 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
           </div>
         )}
         <button type="button" title="改日期" onClick={openSettings} className="flex-none cursor-pointer border-none bg-transparent p-1 text-[15px] text-[#9ab59d]">✎</button>
+      </div>
+
       </div>
 
       {showSettings && (

@@ -179,9 +179,13 @@ export default async function PartnerPage() {
 
   const myName = currentUser?.username || currentUser?.email || '我'
   const partnerName = partner.username || partner.email || '♥'
-  const secTitle = (t: string) => (
-    <div className="mt-5 border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34]">{t}</div>
+  const secTitle = (t: string, en: string) => (
+    <div className="mt-5 border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34] lg:mb-4 lg:mt-0 lg:border-none lg:pl-0 lg:text-xs lg:font-bold lg:tracking-[0.22em] lg:text-[#8aa583]">
+      <span className="lg:hidden">{t}</span>
+      <span className="hidden lg:inline">{en}</span>
+    </div>
   )
+  const deskCard = 'lg:rounded-[28px] lg:border lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[30px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]' 
   const statCard = (value: string, label: string) => (
     <div className="rounded-2xl border border-[#78aa78]/30 bg-white/95 px-1 py-2.5 shadow-[6px_8px_16px_rgba(46,94,52,0.14)]">
       <div className="text-lg font-extrabold text-[#2e5e34]">{value}</div>
@@ -190,40 +194,61 @@ export default async function PartnerPage() {
   )
 
   return (
-    <main className="mx-auto max-w-3xl px-3.5 pb-24 pt-5">
-      <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
+    <main className="mx-auto max-w-3xl px-3.5 pb-24 pt-5 lg:max-w-[1240px] lg:px-8 lg:pb-16 lg:pt-8">
+      <div className="lg:rounded-[32px] lg:bg-[linear-gradient(160deg,#f3f8ec_0%,#fdf3f0_55%,#f6faf1_100%)] lg:p-7">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-[26px] lg:[grid-template-areas:'header_header'_'pet_habits'_'pet_goals'_'today_messages']">
+      <div className="lg:[grid-area:header]">
+        <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
+      </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center lg:hidden">
         {statCard(`${todayTasksCompleted}/${todayTasksTotal}`, '今日任务')}
         {statCard(`${habitsChecked}个`, '习惯打卡')}
         {statCard(`${activeProjects?.length || 0}个`, '活跃项目')}
       </div>
 
-      {secTitle('一起打卡')}
-      <CoupleHabits coupleKey={coupleKey} myId={user.id} partnerId={partner.id} myName={myName} partnerName={partnerName} />
+      <section className="lg:[grid-area:habits]">
+        {secTitle('一起打卡', 'TOGETHER · 一起打卡')}
+        <CoupleHabits coupleKey={coupleKey} myId={user.id} partnerId={partner.id} myName={myName} partnerName={partnerName} />
+      </section>
 
-      {secTitle('对方今天')}
-      <PartnerToday incomplete={todayIncompleteTasksWithProjectTitles} completed={completedTodayTasksWithProjectTitles} />
+      <section className="lg:[grid-area:today]">
+        {secTitle('对方今天', 'HER DAY · 她今天')}
+        <PartnerToday incomplete={todayIncompleteTasksWithProjectTitles} completed={completedTodayTasksWithProjectTitles} />
+        <div className="mt-3 hidden grid-cols-3 text-center lg:grid lg:rounded-[28px] lg:border lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[26px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]">
+          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{todayTasksCompleted}/{todayTasksTotal}</div><div className="text-[11px] text-[#8aa583]">今日任务</div></div>
+          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{habitsChecked}个</div><div className="text-[11px] text-[#8aa583]">习惯打卡</div></div>
+          <div><div className="text-[26px] font-extrabold text-[#2e5e34]">{activeProjects?.length || 0}个</div><div className="text-[11px] text-[#8aa583]">活跃项目</div></div>
+        </div>
+      </section>
 
-      {secTitle('留言')}
-      <div className="mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,0.14)]">
-        <MessageBoard />
+      <section className="lg:[grid-area:messages]">
+        {secTitle('留言', 'MESSAGES · 留言板')}
+        <div className={`mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,0.14)] lg:mt-0 ${deskCard}`}>
+          <MessageBoard />
+        </div>
+      </section>
+
+      <section className="lg:[grid-area:goals]">
+        {secTitle('共同目标', 'GOALS · 共同目标')}
+        <div className={`mt-3 lg:mt-0 ${deskCard}`}>
+          <SharedGoals coupleKey={coupleKey} />
+        </div>
+      </section>
+
+      <section className="lg:[grid-area:pet]">
+        <div className="mt-5 border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34] lg:hidden">我们的宠物</div>
+        <div className="mt-3 lg:mt-0 lg:h-full">
+          <PartnerPet
+            initialPet={couplePet || null}
+            initialAvailableExp={availableExp}
+            coupleKey={coupleKey}
+            currentUserId={user.id}
+            partnerId={partner.id}
+          />
+        </div>
+      </section>
       </div>
-
-      {secTitle('共同目标')}
-      <div className="mt-3">
-        <SharedGoals coupleKey={coupleKey} />
-      </div>
-
-      {secTitle('我们的宠物')}
-      <div className="mt-3">
-        <PartnerPet
-          initialPet={couplePet || null}
-          initialAvailableExp={availableExp}
-          coupleKey={coupleKey}
-          currentUserId={user.id}
-          partnerId={partner.id}
-        />
       </div>
     </main>
   )

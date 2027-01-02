@@ -12,10 +12,10 @@ export function PartnerToday({ incomplete, completed }: { incomplete: TaskItem[]
     if (ok) { setCheered(t.id); setTimeout(() => setCheered(null), 2500) }
   }
   if (incomplete.length === 0 && completed.length === 0) {
-    return <div className="mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 p-4 text-center text-sm text-[#93a894] shadow-[6px_8px_16px_rgba(46,94,52,0.14)]">对方今天还没有任务</div>
+    return <div className="mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 p-4 text-center text-sm text-[#93a894] shadow-[6px_8px_16px_rgba(46,94,52,0.14)] lg:mt-0 lg:rounded-[28px] lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[30px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]">对方今天还没有任务</div>
   }
   return (
-    <div className="mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 px-4 py-1.5 shadow-[6px_8px_16px_rgba(46,94,52,0.14)]">
+    <div className="mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 px-4 py-1.5 shadow-[6px_8px_16px_rgba(46,94,52,0.14)] lg:mt-0 lg:rounded-[28px] lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[30px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]">
       {completed.map((t) => (
         <div key={t.id} className="flex items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-2 text-[15px] last:border-none">
           <span className="h-3.5 w-3.5 flex-none rounded-full border-2 border-[#2e5e34] bg-[#2e5e34]" />

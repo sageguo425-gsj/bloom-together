@@ -21,7 +21,7 @@ export function ConnectionStatus() {
   }
 
   const handleRemovePartner = async () => {
-    if (!confirm('确定要解除伴侣关系吗？此操作不可撤销。')) {
+    if (!confirm('确定要解除恋爱关系吗？此操作不可撤销。')) {
       return
     }
 
@@ -57,7 +57,7 @@ export function ConnectionStatus() {
           <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
             <Heart className="w-8 h-8 text-gray-400" />
           </div>
-          <p className="text-gray-600 text-sm">未连接伴侣</p>
+          <p className="text-gray-600 text-sm">未连接恋爱对象</p>
           <p className="text-gray-400 text-xs mt-1">发送邀请或接受邀请后即可连接</p>
         </div>
       </div>
@@ -130,7 +130,7 @@ export function ConnectionStatus() {
           className="w-full px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 text-sm border border-red-200"
         >
           <UserMinus className="w-4 h-4" />
-          {removing ? '解除中...' : '解除伴侣关系'}
+          {removing ? '解除中...' : '解除恋爱关系'}
         </button>
       </div>
     </div>

@@ -100,7 +100,7 @@ export function CoupleHabits({ coupleKey, myId, partnerId, myName, partnerName }
     if (ok) { setPraised(h.id); setTimeout(() => setPraised(null), 2500) }
   }
 
-  const cardCls = 'mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 p-4 shadow-[6px_8px_16px_rgba(46,94,52,0.14)]'
+  const cardCls = 'mt-3 rounded-2xl border border-[#78aa78]/30 bg-white/95 p-4 shadow-[6px_8px_16px_rgba(46,94,52,0.14)] lg:mt-0 lg:rounded-[28px] lg:border-white/90 lg:bg-white/85 lg:px-[34px] lg:py-[30px] lg:shadow-[0_18px_40px_rgba(90,120,80,.12)]'
 
   return (
     <div>

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Bloom Together",
-  description: "培养良好习惯，高效管理时间，与伴侣一起成长",
+  description: "培养良好习惯，高效管理时间，与爱人一起成长",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

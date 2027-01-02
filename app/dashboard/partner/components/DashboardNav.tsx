@@ -113,7 +113,7 @@ export function DashboardNav() {
                       : 'text-[#dceccb] font-semibold hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  伴侣空间
+                  恋爱空间
                 </Link>
               </nav>
             </div>
@@ -298,7 +298,7 @@ export function DashboardNav() {
                     : 'text-white/80 hover:text-white hover:bg-white/10'
                 }`}
               >
-                伴侣空间
+                恋爱空间
               </Link>
             </nav>
           </div>
