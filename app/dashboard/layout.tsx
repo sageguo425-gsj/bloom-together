@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { DashboardNav } from './partner/components/DashboardNav';
 
@@ -82,7 +81,7 @@ export default function DashboardLayout({
                   pathname?.startsWith('/dashboard/tasks')
                 : pathname?.startsWith(item.href);
           return (
-            <Link
+            <a
               key={item.href}
               href={item.href}
               className={`flex-1 rounded-xl py-1 text-center text-[11px] ${
@@ -91,7 +90,7 @@ export default function DashboardLayout({
             >
               <span className="mb-0.5 block text-[17px] leading-none">{item.icon}</span>
               {item.label}
-            </Link>
+            </a>
           );
         })}
       </nav>
