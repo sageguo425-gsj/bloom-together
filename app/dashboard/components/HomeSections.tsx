@@ -173,6 +173,7 @@ export default function HomeSections({ userId }: { userId: string }) {
   const [tagProjects, setTagProjects] = useState<TagProject[]>([]);
   const [tagHabits, setTagHabits] = useState<TagHabit[]>([]);
   const [todoTag, setTodoTag] = useState<TagValue>({ projectId: null, habitId: null });
+  const [ddlTag, setDdlTag] = useState<TagValue>({ projectId: null, habitId: null });
   const [editingTask, setEditingTask] = useState<{ id: string; kind: 'todo' | 'ddl' } | null>(null);
   const [accountingTab, setAccountingTab] = useState<'tx' | 'account'>('tx');
 
@@ -294,6 +295,7 @@ export default function HomeSections({ userId }: { userId: string }) {
     setEditingTask({ id: task.id, kind: 'ddl' });
     setNewDdl(task.title);
     setNewDdlDate(task.date);
+    setDdlTag({ projectId: task.project_id ?? null, habitId: task.habit_id ?? null });
     setCreateModal('ddl');
   };
 
@@ -347,7 +349,13 @@ export default function HomeSections({ userId }: { userId: string }) {
     if (editingTask?.kind === 'ddl') {
       const { error } = await supabase
         .from('tasks')
-        .update({ title, date: newDdlDate, description: 'Obsidian DDL 同步' })
+        .update({
+          title,
+          date: newDdlDate,
+          description: 'Obsidian DDL 同步',
+          project_id: ddlTag.projectId,
+          habit_id: ddlTag.habitId,
+        })
         .eq('id', editingTask.id);
       if (error) {
         alert(`保存失败：${error.message}`);
@@ -363,6 +371,8 @@ export default function HomeSections({ userId }: { userId: string }) {
           priority: 'high',
           tags: [],
           description: 'Obsidian DDL 同步',
+          project_id: ddlTag.projectId,
+          habit_id: ddlTag.habitId,
         },
       ]);
       if (error) {
@@ -371,6 +381,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       }
     }
     setNewDdl('');
+    setDdlTag({ projectId: null, habitId: null });
     setEditingTask(null);
     setCreateModal(null);
     void load();
@@ -712,7 +723,7 @@ export default function HomeSections({ userId }: { userId: string }) {
 
       {/* DDL */}
       <section className="mt-3.5 min-w-0 lg:order-4 lg:col-span-6 lg:mt-0 lg:flex lg:flex-col">
-        {sectionTitle('DDL', '按日期排序', () => { setEditingTask(null); setNewDdl(''); setNewDdlDate(today); setCreateModal('ddl'); })}
+        {sectionTitle('DDL', '按日期排序', () => { setEditingTask(null); setNewDdl(''); setNewDdlDate(today); setDdlTag({ projectId: null, habitId: null }); setCreateModal('ddl'); })}
         <div className={`${card} lg:flex-1`}>
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
@@ -738,6 +749,25 @@ export default function HomeSections({ userId }: { userId: string }) {
                     {ddl.title}
                     <span className="ml-2 text-xs text-[#7a9a7d]">{ddl.date}</span>
                   </span>
+                  {ddl.project_id != null &&
+                    (() => {
+                      const proj = tagProjects.find((p) => p.id === ddl.project_id);
+                      return proj ? (
+                        <span className="flex-none rounded-full bg-[#e3f0dd] px-2 py-0.5 text-[11px] font-bold text-[#2e5e34]">
+                          {proj.is_pinned ? '📌 ' : ''}
+                          {proj.title}
+                        </span>
+                      ) : null;
+                    })()}
+                  {ddl.habit_id &&
+                    (() => {
+                      const habit = tagHabits.find((h) => h.id === ddl.habit_id);
+                      return habit ? (
+                        <span className="flex-none rounded-full bg-[#fff3d6] px-2 py-0.5 text-[11px] font-bold text-[#9a6b12]">
+                          {habit.icon} {habit.name}
+                        </span>
+                      ) : null;
+                    })()}
                   <span
                     className={`flex-none rounded-[10px] px-2.5 py-0.5 text-xs font-extrabold ${
                       hot ? 'bg-[#fdeeda] text-[#b3541e]' : 'bg-[#e3f0dd] text-[#2e5e34]'
@@ -1079,6 +1109,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   <span className="mb-1 block text-xs font-bold text-[#3d6b42]">截止日期</span>
                   <input type="date" className={`${input} w-full`} value={newDdlDate} onChange={(e) => setNewDdlDate(e.target.value)} />
                 </label>
+                <TagPicker projects={tagProjects} habits={tagHabits} value={ddlTag} onChange={setDdlTag} />
                 <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   <button type="button" onClick={() => void addDdl()} className={`${addBtn} w-full rounded-full py-2.5`}>
                     {editingTask?.kind === 'ddl' ? '保存' : '创建 DDL'}
