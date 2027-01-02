@@ -61,51 +61,56 @@ export function DashboardNav() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 backdrop-blur-xl border-b border-white/20">
-        <div className="absolute inset-0 bg-gradient-to-r from-emerald-900/60 via-teal-800/50 to-green-900/60"></div>
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 relative">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center space-x-12">
-              <Link href="/dashboard" className="text-2xl font-extralight tracking-tight text-white">
-                Bloom <span className="font-light">Together</span>
+      <header
+        className="sticky top-0 z-50"
+        style={{
+          background: 'linear-gradient(90deg,#2e5e34,#4a7d52 55%,#6f9a72)',
+          boxShadow: '0 10px 28px rgba(46,94,52,.3)',
+        }}
+      >
+        <div className="max-w-7xl mx-auto px-[22px] relative">
+          <div className="flex justify-between items-center py-3">
+            <div className="flex items-center">
+              <Link href="/dashboard" className="text-[21px] font-extrabold text-white mr-[26px]">
+                Bloom Together
               </Link>
-              <nav className="hidden md:flex space-x-1">
+              <nav className="hidden md:flex items-center gap-2">
                 <Link
                   href="/dashboard"
-                  className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
+                  className={`px-5 py-[9px] rounded-full text-[15px] transition-all ${
                     currentPage === 'home'
-                      ? 'text-white bg-white/20'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      ? 'bg-white/[0.24] text-white font-extrabold'
+                      : 'text-[#dceccb] font-semibold hover:text-white hover:bg-white/10'
                   }`}
                 >
                   首页
                 </Link>
                 <Link
                   href="/dashboard/action"
-                  className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
+                  className={`px-5 py-[9px] rounded-full text-[15px] transition-all ${
                     currentPage === 'action'
-                      ? 'text-white bg-white/20'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      ? 'bg-white/[0.24] text-white font-extrabold'
+                      : 'text-[#dceccb] font-semibold hover:text-white hover:bg-white/10'
                   }`}
                 >
                   ⚡ 行动
                 </Link>
                 <Link
                   href="/dashboard/habits"
-                  className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
+                  className={`px-5 py-[9px] rounded-full text-[15px] transition-all ${
                     currentPage === 'habits'
-                      ? 'text-white bg-white/20'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      ? 'bg-white/[0.24] text-white font-extrabold'
+                      : 'text-[#dceccb] font-semibold hover:text-white hover:bg-white/10'
                   }`}
                 >
                   习惯
                 </Link>
                 <Link
                   href="/dashboard/partner"
-                  className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
+                  className={`px-5 py-[9px] rounded-full text-[15px] transition-all ${
                     currentPage === 'partner'
-                      ? 'text-white bg-white/20'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                      ? 'bg-white/[0.24] text-white font-extrabold'
+                      : 'text-[#dceccb] font-semibold hover:text-white hover:bg-white/10'
                   }`}
                 >
                   伴侣空间
@@ -133,7 +138,7 @@ export function DashboardNav() {
                   className="flex items-center gap-3 px-3 py-2 rounded-full hover:bg-white/10 transition-all"
                 >
                   {/* 头像 */}
-                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center border-2 border-white/20">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center border-2 border-white shadow-[0_4px_12px_rgba(46,94,52,0.3)]">
                     {profile?.avatar ? (
                       <img
                         src={profile.avatar}
@@ -147,17 +152,17 @@ export function DashboardNav() {
 
                   {/* 用户名 */}
                   <div className="hidden sm:block text-left">
-                    <p className="text-sm font-medium text-white">
+                    <p className="text-sm font-bold text-white leading-[1.15]">
                       {profile?.username || user?.user_metadata?.username || '用户'}
                     </p>
-                    <p className="text-xs text-white/60">
+                    <p className="text-[11px] text-[#cfe5c8] leading-[1.15]">
                       Lv.{profile?.level || 1}
                     </p>
                   </div>
 
                   {/* 下拉箭头 */}
                   <svg
-                    className={`w-4 h-4 text-white/80 transition-transform ${showDropdown ? 'rotate-180' : ''}`}
+                    className={`w-4 h-4 text-[#dceccb] transition-transform ${showDropdown ? 'rotate-180' : ''}`}
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -249,7 +254,7 @@ export function DashboardNav() {
         {/* 移动端导航菜单 */}
         {showMobileMenu && (
           <div className="md:hidden border-t border-white/20 relative z-50">
-            <div className="absolute inset-0 bg-gradient-to-r from-emerald-900/95 via-teal-800/95 to-green-900/95"></div>
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,#2e5e34,#4a7d52_55%,#6f9a72)]"></div>
             <nav className="relative px-4 py-4 space-y-2">
               <Link
                 href="/dashboard"
