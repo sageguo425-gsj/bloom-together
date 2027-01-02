@@ -624,10 +624,18 @@ export default function HomeSections({ userId }: { userId: string }) {
   const addBtn =
     'flex-none rounded-xl bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-3 py-1.5 text-sm font-bold text-white';
   const delBtn = 'flex-none px-1 text-sm leading-none text-[#b3c4b3] hover:text-[#b31e1e]';
-  const checkbox = (done: boolean) =>
-    `grid h-5 w-5 flex-none place-items-center rounded-[7px] border-2 text-[13px] text-white ${
-      done ? 'border-[#5a9367] bg-[#5a9367]' : 'border-[#7fb069] bg-white'
+  const checkboxBtn = 'relative z-10 grid h-8 w-[26px] flex-none place-items-center';
+  const checkboxCircle = (done: boolean) =>
+    `grid h-[14px] w-[14px] place-items-center rounded-full border-2 text-[9px] leading-none text-white ${
+      done ? 'border-[#2e5e34] bg-[#2e5e34]' : 'border-[#5a9367] bg-white'
     }`;
+  const timelineLine = (show: boolean) =>
+    show ? (
+      <span
+        aria-hidden
+        className="absolute left-[12px] top-1/2 h-full w-[2px] rounded-full bg-[#5a9367]/35"
+      />
+    ) : null;
 
   return (
     <div className="mx-auto mb-10 max-w-3xl text-[#1d3320]">
@@ -650,21 +658,22 @@ export default function HomeSections({ userId }: { userId: string }) {
           {todayTasks.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">今天暂无待办</p>
           ) : (
-            todayTasks.map((task) => {
+            todayTasks.map((task, idx) => {
               const done = task.status === 'completed';
               return (
                 <div
                   key={task.id}
                   onClick={() => openEditTodo(task)}
-                  className="flex cursor-pointer items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-[7px] text-sm last:border-none"
+                  className="relative flex cursor-pointer items-center gap-2 py-2 text-sm"
                 >
+                  {timelineLine(todayTasks.length >= 2 && idx < todayTasks.length - 1)}
                   <button
                     type="button"
                     aria-label={done ? '标记未完成' : '标记完成'}
                     onClick={(e) => { e.stopPropagation(); void toggleTask(task, 'today'); }}
-                    className={checkbox(done)}
+                    className={checkboxBtn}
                   >
-                    {done ? '✓' : ''}
+                    <span className={checkboxCircle(done)}>{done ? '✓' : ''}</span>
                   </button>
                   <span className={`flex-1 ${done ? 'text-[#93a894] line-through' : ''}`}>
                     {task.title}
@@ -716,21 +725,24 @@ export default function HomeSections({ userId }: { userId: string }) {
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
           ) : (
-            ddls.map((ddl) => {
+            ddls.map((ddl, idx) => {
               const left = daysUntil(ddl.date, today);
               const hot = left !== null && left <= 3;
               return (
                 <div
                   key={ddl.id}
                   onClick={() => openEditDdl(ddl)}
-                  className="flex cursor-pointer items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-2 text-sm last:border-none"
+                  className="relative flex cursor-pointer items-center gap-2 py-2 text-sm"
                 >
+                  {timelineLine(ddls.length >= 2 && idx < ddls.length - 1)}
                   <button
                     type="button"
                     aria-label="标记完成"
                     onClick={(e) => { e.stopPropagation(); void toggleTask(ddl, 'ddl'); }}
-                    className={checkbox(false)}
-                  />
+                    className={checkboxBtn}
+                  >
+                    <span className={checkboxCircle(false)} />
+                  </button>
                   <span className="flex-1">
                     {ddl.title}
                     <span className="ml-2 text-xs text-[#7a9a7d]">{ddl.date}</span>

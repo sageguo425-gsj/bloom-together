@@ -43,7 +43,19 @@ const fmtDate = (dateStr?: string | null) => {
 };
 
 const card =
-  'rounded-2xl border border-[#78aa78]/35 bg-white/80 p-4 shadow-[0_4px_14px_rgba(70,120,70,0.10)] backdrop-blur';
+  'rounded-2xl border border-[#78aa78]/30 bg-white/90 p-4 shadow-[6px_8px_16px_rgba(46,94,52,0.16)] backdrop-blur';
+
+// 项目主题色（按项目顺序轮换）：主色 / 浅色底 / 徽标文字色
+const PROJECT_COLORS = [
+  { main: '#2e5e34', light: '#e3f0dd', text: '#2e5e34' },
+  { main: '#5b8fd6', light: '#e3edfa', text: '#35619e' },
+  { main: '#e8a13c', light: '#fff3d6', text: '#9a6b12' },
+  { main: '#b07cc6', light: '#f0e6f7', text: '#7d4f96' },
+  { main: '#d66b6b', light: '#fbe7e7', text: '#a13d3d' },
+  { main: '#4aa3a2', light: '#e0f2f1', text: '#2f6f6e' },
+];
+const INBOX_COLOR = { main: '#7a9a7d', light: '#eef6ea', text: '#5a7a5e' };
+type ProjectColor = (typeof PROJECT_COLORS)[number];
 const input =
   'min-w-0 w-full rounded-xl border border-[#78aa78]/40 bg-white/80 px-2.5 py-2 text-sm text-[#1d3320] outline-none focus:border-[#5a9367]';
 const label = 'mb-1 block text-xs font-bold text-[#3d6b42]';
@@ -333,25 +345,37 @@ export default function ActionPage() {
     return <span className="flex-none text-[11px] text-[#7a9a7d]">{fmtDate(task.date).slice(5)}</span>;
   };
 
-  const taskRow = (task: Task) => {
+  const taskRow = (task: Task, color: ProjectColor, isLast: boolean, showLine: boolean) => {
     const done = task.status === 'completed';
     const habit = task.habit_id ? habitById.get(task.habit_id) : undefined;
     return (
-      <div
-        key={task.id}
-        className="flex items-center gap-2.5 border-t border-dashed border-[#78aa78]/25 py-[7px] text-sm first:border-none"
-      >
+      <div key={task.id} className="relative flex items-center gap-2 py-2 text-[15px]">
+        {showLine && !isLast && (
+          <span
+            aria-hidden
+            className="absolute left-[12px] top-1/2 h-full w-[2px] rounded-full opacity-35"
+            style={{ backgroundColor: color.main }}
+          />
+        )}
         <button
           type="button"
           aria-label={done ? '标记未完成' : '标记完成'}
           onClick={() => void toggleTask(task)}
-          className={`grid h-5 w-5 flex-none place-items-center rounded-full border-2 text-[12px] text-white ${
-            done ? 'border-[#2e5e34] bg-[#2e5e34]' : 'border-[#5a9367] bg-white'
-          }`}
+          className="relative z-10 grid h-8 w-[26px] flex-none place-items-center"
         >
-          {done ? '✓' : ''}
+          <span
+            className="grid h-[14px] w-[14px] place-items-center rounded-full border-2 text-[9px] leading-none text-white"
+            style={{
+              borderColor: color.main,
+              backgroundColor: done ? color.main : '#fff',
+            }}
+          >
+            {done ? '✓' : ''}
+          </span>
         </button>
-        <span className={`min-w-0 flex-1 ${done ? 'text-[#93a894] line-through' : ''}`}>{task.title}</span>
+        <span className={`min-w-0 flex-1 ${done ? 'text-[#93a894] line-through' : 'font-medium'}`}>
+          {task.title}
+        </span>
         {habit && (
           <span className="flex-none rounded-full bg-[#fff3d6] px-2 py-0.5 text-[11px] font-bold text-[#9a6b12]">
             {habit.icon} {habit.name}
@@ -365,24 +389,38 @@ export default function ActionPage() {
     );
   };
 
-  const remainingBadge = (project: Project) => {
+  const taskList = (list: Task[], color: ProjectColor) => (
+    <div className="relative">
+      {list.map((task, i) => taskRow(task, color, i === list.length - 1, list.length >= 2))}
+    </div>
+  );
+
+  const remainingBadge = (project: Project, color: ProjectColor) => {
     if (project.status === 'completed') {
       return (
-        <span className="flex-none rounded-full bg-[#eef6ea] px-2.5 py-0.5 text-[11px] font-bold text-[#5a7a5e]">
+        <span
+          className="flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+          style={{ backgroundColor: color.light, color: color.text }}
+        >
           已完成
         </span>
       );
     }
     const left = project.end_date ? daysUntil(project.end_date, today) : null;
     if (left === null) return null;
-    const cls =
-      left < 0
-        ? 'bg-[#fde8e8] text-[#b31e1e]'
-        : left <= 7
-          ? 'bg-[#fdeeda] text-[#b3541e]'
-          : 'bg-[#fff3d6] text-[#9a6b12]';
     const text = left < 0 ? `已过期 ${-left} 天` : left === 0 ? '今天截止' : `还剩 ${left} 天`;
-    return <span className={`flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold ${cls}`}>{text}</span>;
+    return (
+      <span
+        className="flex-none rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+        style={
+          left < 0
+            ? { backgroundColor: '#fde8e8', color: '#b31e1e' }
+            : { backgroundColor: color.light, color: color.text }
+        }
+      >
+        {text}
+      </span>
+    );
   };
 
   if (loading) {
@@ -448,17 +486,27 @@ export default function ActionPage() {
           const percent = projectTasks.length
             ? Math.round((doneCount / projectTasks.length) * 100)
             : 0;
+          const color =
+            PROJECT_COLORS[
+              Math.max(0, sortedProjects.findIndex((p) => p.id === project.id)) %
+                PROJECT_COLORS.length
+            ];
           return (
             <section key={project.id} className={card}>
               {/* 简介区：点进项目详情 */}
               <div className="relative">
                 <Link href={`/dashboard/projects/${project.id}`} className="block">
-                  <div className="flex items-center justify-between gap-2 pr-7">
-                    <h2 className="min-w-0 text-[17px] font-extrabold">
+                  <div className="flex items-center gap-2 pr-7">
+                    <span
+                      aria-hidden
+                      className="h-[9px] w-[9px] flex-none rounded-full"
+                      style={{ backgroundColor: color.main }}
+                    />
+                    <h2 className="min-w-0 flex-1 text-[17px] font-extrabold">
                       {project.is_pinned ? '📌 ' : ''}
                       {project.title}
                     </h2>
-                    {remainingBadge(project)}
+                    {remainingBadge(project, color)}
                   </div>
                   {project.description ? (
                     <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[#5a7a5e]">
@@ -513,13 +561,16 @@ export default function ActionPage() {
 
               {/* 进度 */}
               <div className="mt-2.5 flex items-center gap-2">
-                <div className="h-[7px] flex-1 rounded-full bg-[#e3f0dd]">
+                <div
+                  className="h-[5px] flex-1 rounded-full"
+                  style={{ backgroundColor: color.light }}
+                >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#5a9367] to-[#2e5e34] transition-all"
-                    style={{ width: `${percent}%` }}
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${percent}%`, backgroundColor: color.main }}
                   />
                 </div>
-                <span className="flex-none text-xs font-bold text-[#2e5e34]">
+                <span className="flex-none text-xs font-bold" style={{ color: color.text }}>
                   {doneCount}/{projectTasks.length}
                 </span>
               </div>
@@ -531,7 +582,7 @@ export default function ActionPage() {
                     {filter === 'done' ? '暂无已完成任务' : '暂无任务'}
                   </p>
                 ) : (
-                  shownTasks.map(taskRow)
+                  taskList(shownTasks, color)
                 )}
               </div>
               <button
@@ -548,8 +599,13 @@ export default function ActionPage() {
         {/* 收件箱 */}
         {(filter === 'all' || inboxTasks.length > 0) && (
           <section className={card}>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-extrabold">收件箱</h2>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="h-[9px] w-[9px] flex-none rounded-full"
+                style={{ backgroundColor: INBOX_COLOR.main }}
+              />
+              <h2 className="flex-1 text-[17px] font-extrabold">收件箱</h2>
               <span className="flex-none rounded-full bg-[#eef6ea] px-2.5 py-0.5 text-[11px] font-bold text-[#5a7a5e]">
                 {inboxTasks.length} 件
               </span>
@@ -561,7 +617,7 @@ export default function ActionPage() {
                   收件箱是空的
                 </p>
               ) : (
-                inboxTasks.map(taskRow)
+                taskList(inboxTasks, INBOX_COLOR)
               )}
             </div>
           </section>
