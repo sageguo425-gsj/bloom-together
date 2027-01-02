@@ -186,80 +186,63 @@ export default function ProjectDetailPage() {
 
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
+      <main className="max-w-7xl mx-auto px-4 lg:px-8 py-8 pb-28 lg:pb-12">
         {/* Back Button */}
         <Link
-          href="/dashboard/projects"
-          className="inline-flex items-center text-white/90 hover:text-white mb-6 font-light transition-colors"
+          href="/dashboard/action"
+          className="inline-flex items-center text-[#5b7a63] hover:text-[#2e5e34] mb-5 text-sm transition-colors"
         >
-          ← 返回项目列表
+          ← 返回行动
         </Link>
 
-        {/* Project Header - 精简版 */}
-        <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border border-emerald-300 p-6 mb-6 shadow-md">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-4 flex-1">
-              <h1 className="text-4xl font-extralight text-gray-900">{project.title}</h1>
-              <span className={`px-4 py-1.5 text-sm rounded-full border font-medium ${getStatusColor(project.status)}`}>
-                {project.status === 'pending' ? '未开始' : project.status === 'in_progress' ? '进行中' : project.status === 'completed' ? '已完成' : project.status}
-              </span>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowEditModal(true)}
-                className="px-5 py-2.5 text-gray-700 bg-white border border-emerald-200 rounded-full hover:bg-emerald-50 transition-all text-sm font-medium"
-              >
-                编辑
-              </button>
-              <button
-                onClick={handleDelete}
-                className="px-5 py-2.5 text-red-600 bg-white border border-red-300 rounded-full hover:bg-red-50 transition-all text-sm font-medium"
-              >
-                删除
-              </button>
-            </div>
+        {/* Project Header */}
+        <div className="bg-white/85 backdrop-blur rounded-[20px] border border-[#cfe3c8] p-5 lg:p-6 mb-4 shadow-[0_8px_24px_rgba(46,94,52,0.10)]">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="w-[11px] h-[11px] rounded-full bg-[#2e5e34] flex-none" />
+            <h1 className="text-[26px] font-bold text-[#234d2b]">{project.title}</h1>
+            <span className="px-3 py-1 text-xs font-bold rounded-full bg-[#dceccb] text-[#2e5e34]">
+              {project.status === 'pending' ? '未开始' : project.status === 'in_progress' ? '进行中' : project.status === 'completed' ? '已完成' : project.status}
+            </span>
+            {project.priority === 'high' && <span className="px-3 py-1 text-xs font-bold rounded-full bg-[#fde8e8] text-[#c0392b]">高优先级</span>}
+            <span className="flex-1" />
+            <button onClick={() => setShowEditModal(true)} className="px-4 py-1.5 text-[13px] text-[#2e5e34] bg-white border border-[#c9dec0] rounded-full hover:bg-[#eef6e9] transition-all">编辑</button>
+            <button onClick={handleDelete} className="px-4 py-1.5 text-[13px] text-[#c0392b] bg-white border border-[#f0c4c4] rounded-full hover:bg-[#fde8e8] transition-all">删除</button>
           </div>
-
-          <div className="grid grid-cols-3 gap-4">
-            <div className="bg-white/60 rounded-xl p-3">
-              <p className="text-xs text-gray-600 mb-1">开始日期</p>
-              <p className="text-base font-medium text-gray-900">{new Date(project.start_date).toLocaleDateString()}</p>
+          {project.description && <p className="text-[13.5px] text-[#5b7a63] mt-2">{project.description}</p>}
+          <div className="flex gap-x-6 gap-y-1 flex-wrap mt-3.5 text-[13px] text-[#5b7a63]">
+            <span>开始 <b className="text-[#24382a] text-[15px]">{new Date(project.start_date).toLocaleDateString()}</b></span>
+            <span>截止 <b className="text-[#24382a] text-[15px]">{new Date(project.end_date).toLocaleDateString()}</b></span>
+            <span>还剩 <b className="text-[#24382a] text-[15px]">{Math.max(0, Math.ceil((new Date(project.end_date).getTime() - Date.now()) / 864e5))} 天</b></span>
+          </div>
+          <div className="mt-3.5">
+            <div className="h-[7px] bg-[#e2efdb] rounded-full overflow-hidden">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#2e5e34] to-[#6f9a72]" style={{ width: `${tasks.length ? Math.round(tasks.filter(t => t.status === 'completed').length / tasks.length * 100) : 0}%` }} />
             </div>
-            <div className="bg-white/60 rounded-xl p-3">
-              <p className="text-xs text-gray-600 mb-1">截止日期</p>
-              <p className="text-base font-medium text-gray-900">{new Date(project.end_date).toLocaleDateString()}</p>
-            </div>
-            <div className="bg-white/60 rounded-xl p-3">
-              <p className="text-xs text-gray-600 mb-1">优先级</p>
-              <p className={`text-base font-medium ${getPriorityColor(project.priority)}`}>
-                {project.priority === 'high' ? '高' : project.priority === 'medium' ? '中' : '低'}
-              </p>
-            </div>
+            <small className="text-[#5b7a63]">已完成 {tasks.filter(t => t.status === 'completed').length} / {tasks.length}{tasks.length ? ` · ${Math.round(tasks.filter(t => t.status === 'completed').length / tasks.length * 100)}%` : ''}</small>
           </div>
         </div>
 
         {/* 两栏布局 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* 左栏：任务列表 */}
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-200 p-6 shadow-md">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-light text-gray-900">
+          <div className="bg-white/85 backdrop-blur rounded-[20px] border border-[#cfe3c8] p-5 shadow-[0_8px_24px_rgba(46,94,52,0.08)]">
+            <div className="flex justify-between items-center mb-2">
+              <h2 className="text-[17px] font-bold text-[#234d2b]">
                 项目任务
-                <span className="ml-2 text-sm text-gray-600">
+                <span className="ml-2 text-[13px] font-normal text-[#8aa78f]">
                   ({tasks.filter(t => t.status === 'completed').length}/{tasks.length})
                 </span>
               </h2>
               <button
                 onClick={() => setShowTaskModal(true)}
-                className="px-4 py-2.5 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-all text-sm font-medium shadow-sm hover:shadow-md"
+                aria-label="添加任务" className="w-[30px] h-[30px] bg-[#2e5e34] text-white rounded-full text-lg leading-none hover:bg-[#234d2b] transition-all"
               >
-                + 添加任务
+                +
               </button>
             </div>
 
             {/* 任务列表 */}
-            <div className="space-y-3 max-h-[600px] overflow-y-auto">
+            <div className="max-h-[600px] overflow-y-auto">
               {tasks.length === 0 ? (
                 <div className="text-center py-12 bg-white/60 rounded-xl">
                   <div className="w-14 h-14 rounded-xl bg-white shadow-sm flex items-center justify-center mx-auto mb-3">
@@ -268,7 +251,7 @@ export default function ProjectDetailPage() {
                   <p className="text-gray-500 text-sm mb-3">暂无任务</p>
                   <button
                     onClick={() => setShowTaskModal(true)}
-                    className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                    className="text-[#2e5e34] text-sm font-bold"
                   >
                     添加第一个任务
                   </button>
@@ -287,14 +270,14 @@ export default function ProjectDetailPage() {
           </div>
 
           {/* 右栏：项目日记 */}
-          <div className="bg-gradient-to-br from-teal-50 to-cyan-50 rounded-2xl border border-teal-200 p-6 shadow-md">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-light text-gray-900">项目日记</h2>
+          <div className="bg-white/85 backdrop-blur rounded-[20px] border border-[#cfe3c8] p-5 shadow-[0_8px_24px_rgba(46,94,52,0.08)]">
+            <div className="flex justify-between items-center mb-2">
+              <h2 className="text-[17px] font-bold text-[#234d2b]">项目日记</h2>
               <button
                 onClick={() => setShowJournalModal(true)}
-                className="px-4 py-2.5 bg-teal-500 text-white rounded-full hover:bg-teal-600 transition-all text-sm font-medium shadow-sm hover:shadow-md"
+                aria-label="添加日记" className="w-[30px] h-[30px] bg-[#2e5e34] text-white rounded-full text-lg leading-none hover:bg-[#234d2b] transition-all"
               >
-                + 添加日记
+                +
               </button>
             </div>
 
@@ -307,7 +290,7 @@ export default function ProjectDetailPage() {
                 <p className="text-gray-500 text-sm mb-3">还没有日记记录</p>
                 <button
                   onClick={() => setShowJournalModal(true)}
-                  className="text-teal-600 hover:text-teal-700 text-sm font-medium"
+                  className="text-[#2e5e34] text-sm font-bold"
                 >
                   添加第一条日记
                 </button>
@@ -452,37 +435,38 @@ function TaskItem({ task, onUpdate, onEdit }: { task: Task; onUpdate: () => void
     }
   };
 
+  const badge = (() => {
+    if (!task.date) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const d = new Date(task.date + 'T00:00:00');
+    const diff = Math.round((d.getTime() - today.getTime()) / 864e5);
+    if (isCompleted) return { text: `${d.getMonth() + 1}月${d.getDate()}日`, cls: 'bg-[#eef6e9] text-[#8aa78f]' };
+    if (diff < 0) return { text: `过期${-diff}天`, cls: 'bg-[#fde8e8] text-[#c0392b]' };
+    if (diff === 0) return { text: '今天', cls: 'bg-[#fff3d6] text-[#a9760a]' };
+    if (diff === 1) return { text: '明天', cls: 'bg-[#fff3d6] text-[#a9760a]' };
+    return { text: `${d.getMonth() + 1}月${d.getDate()}日`, cls: 'bg-[#eef6e9] text-[#4a7d52]' };
+  })();
+
   return (
     <div
       onClick={() => onEdit(task)}
-      className="flex items-start gap-3 p-4 bg-white/80 rounded-xl hover:bg-white transition-all border border-blue-100 group cursor-pointer"
+      className="flex items-start gap-2.5 px-1 py-[11px] border-b border-dashed border-[#d8e8d0] last:border-b-0 group cursor-pointer"
     >
-      <input
-        type="checkbox"
-        checked={isCompleted}
-        onChange={(e) => {
-          e.stopPropagation();
-          handleToggleComplete(e);
-        }}
-        className="mt-1 w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-      />
-      <div className="flex-1">
-        <p className={`text-sm font-medium ${isCompleted ? 'line-through text-gray-400' : 'text-gray-900'}`}>
-          {task.title}
-        </p>
-        {task.description && (
-          <p className="text-xs text-gray-500 mt-1">{task.description}</p>
-        )}
-        <div className="flex items-center gap-3 mt-2">
-          <span className={`text-xs ${getStatusColor()}`}>{getStatusLabel()}</span>
-          {task.date && (
-            <span className="text-xs text-gray-500">截止：{new Date(task.date).toLocaleDateString()}</span>
-          )}
-        </div>
+      <button
+        aria-label={isCompleted ? '取消完成' : '标记完成'}
+        onClick={(e) => { e.stopPropagation(); handleToggleComplete(e); }}
+        className={`flex-none w-[26px] h-[26px] -m-1 flex items-center justify-center`}
+      >
+        <span className={`w-[17px] h-[17px] rounded-full border-2 flex items-center justify-center text-[11px] leading-none ${isCompleted ? 'bg-[#2e5e34] border-[#2e5e34] text-white' : 'border-[#9dbf9f] text-transparent'}`}>✓</span>
+      </button>
+      <div className="flex-1 min-w-0">
+        <p className={`text-[14.5px] font-semibold ${isCompleted ? 'line-through text-[#9db3a0]' : 'text-[#24382a]'}`}>{task.title}</p>
+        {task.description && <p className="text-xs text-[#8aa78f] mt-0.5">{task.description}</p>}
       </div>
+      {badge && <span className={`flex-none text-[11.5px] px-2.5 py-[3px] rounded-full ${badge.cls}`}>{badge.text}</span>}
       <button
         onClick={handleDelete}
-        className="opacity-0 group-hover:opacity-100 transition-opacity text-xs text-red-600 hover:text-red-700 font-medium"
+        className="flex-none opacity-0 group-hover:opacity-100 transition-opacity text-xs text-[#c0392b] font-medium"
       >
         删除
       </button>
@@ -599,7 +583,6 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
   const [description, setDescription] = useState(project.description || '');
   const [startDate, setStartDate] = useState(project.start_date);
   const [endDate, setEndDate] = useState(project.end_date);
-  const [totalTasks, setTotalTasks] = useState(project.total_tasks || 0);
   const [priority, setPriority] = useState<'high' | 'medium' | 'low'>(project.priority);
   const [status, setStatus] = useState<'pending' | 'in_progress' | 'completed'>(project.status);
   const [loading, setLoading] = useState(false);
@@ -617,7 +600,6 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
           description,
           start_date: startDate,
           end_date: endDate,
-          total_tasks: totalTasks,
           priority,
           status,
         })
@@ -642,12 +624,11 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100/50">
-        <div className="p-8 border-b border-emerald-100/50">
-          <h2 className="text-3xl font-extralight text-gray-900">编辑项目</h2>
-          <p className="text-gray-600 font-light text-sm mt-2">更新项目信息</p>
-        </div>
+        <div className="px-6 pt-6">
+          <h2 className="text-[18px] font-bold text-[#234d2b]">编辑项目</h2>
+                  </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6 text-gray-900 caret-gray-900 [color-scheme:light]">
+        <form onSubmit={handleSubmit} className="px-6 pb-6 pt-4 space-y-5 text-gray-900 caret-gray-900 [color-scheme:light]">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">项目名称</label>
             <input
@@ -690,18 +671,6 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
                 className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">总任务量</label>
-            <input
-              type="number"
-              value={totalTasks}
-              onChange={(e) => setTotalTasks(Number(e.target.value))}
-              min="0"
-              className="w-full px-4 py-3.5 bg-white border border-emerald-200/50 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition-all font-light"
-              placeholder="例如：15（用于跟踪项目进度）"
-            />
           </div>
 
           <div>
@@ -760,7 +729,7 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
             </div>
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-2 sticky bottom-0 bg-white/95 pb-1">
             <button
               type="button"
               onClick={onClose}
@@ -771,7 +740,7 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 px-6 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-full font-medium hover:shadow-lg hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-[2] px-6 py-3.5 bg-gradient-to-r from-[#2e5e34] to-[#4a7d52] text-white rounded-full font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? '保存中...' : '保存'}
             </button>
