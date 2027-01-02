@@ -15,11 +15,36 @@ const DesktopPet = dynamic(
 const BG =
   'linear-gradient(180deg,#e8f3e4 0%,#f4faf0 40%,#eef6ea 100%)';
 
+const NAV_ICONS: Record<string, React.ReactNode> = {
+  '/dashboard': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[22px] w-[22px]">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+    </svg>
+  ),
+  '/dashboard/action': (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="h-[22px] w-[22px]">
+      <path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+    </svg>
+  ),
+  '/dashboard/habits': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[22px] w-[22px]">
+      <path d="M12 20.5S3.5 15 3.5 9.3A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 3.3c0 5.7-8.5 11.2-8.5 11.2z" />
+    </svg>
+  ),
+  '/dashboard/partner': (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-[22px] w-[22px]">
+      <circle cx="9" cy="12" r="5.5" />
+      <circle cx="15" cy="12" r="5.5" />
+    </svg>
+  ),
+};
+
 const MOBILE_NAV = [
-  { href: '/dashboard', label: '主页', icon: '⌂' },
-  { href: '/dashboard/action', label: '行动', icon: '⚡' },
-  { href: '/dashboard/habits', label: '习惯', icon: '♡' },
-  { href: '/dashboard/partner', label: '伴侣', icon: '⚭' },
+  { href: '/dashboard', label: '主页' },
+  { href: '/dashboard/action', label: '行动' },
+  { href: '/dashboard/habits', label: '习惯' },
+  { href: '/dashboard/partner', label: '伴侣' },
 ];
 
 export default function DashboardLayout({
@@ -66,10 +91,13 @@ export default function DashboardLayout({
         <DashboardNav />
       </div>
 
-      <div className="pb-20 md:pb-0">{children}</div>
+      <div className="pb-28 md:pb-0">{children}</div>
 
-      {/* 移动端底部导航 */}
-      <nav className="fixed bottom-3 left-3 right-3 z-50 flex rounded-[18px] border border-[#78aa78]/35 bg-white/85 px-1 py-2 shadow-[0_6px_18px_rgba(70,120,70,0.14)] backdrop-blur md:hidden">
+      {/* 移动端底部导航：悬浮玻璃胶囊 */}
+      <nav
+        className="fixed left-[14px] right-[14px] z-50 flex rounded-[24px] border border-[#78aa78]/35 bg-white/[0.82] p-1.5 shadow-[0_10px_28px_rgba(46,94,52,0.20)] backdrop-blur-[14px] md:hidden"
+        style={{ bottom: 'calc(14px + env(safe-area-inset-bottom))' }}
+      >
         {MOBILE_NAV.map((item) => {
           const active =
             item.href === '/dashboard'
@@ -83,11 +111,18 @@ export default function DashboardLayout({
             <a
               key={item.href}
               href={item.href}
-              className={`flex-1 rounded-xl py-1 text-center text-[11px] ${
-                active ? 'bg-[#e3f0dd] font-extrabold text-[#2e5e34]' : 'text-[#7a9a7d]'
+              className={`flex flex-1 flex-col items-center gap-0.5 rounded-[14px] px-0 pb-[5px] pt-[7px] text-[11px] transition-all duration-300 ${
+                active
+                  ? 'bg-[#dceccb] font-extrabold text-[#2e5e34]'
+                  : 'font-semibold text-[#7a9a7d]'
               }`}
             >
-              <span className="mb-0.5 block text-[17px] leading-none">{item.icon}</span>
+              <span
+                className="block leading-none transition-transform duration-300"
+                style={{ transform: active ? 'scale(1.12)' : 'scale(1)' }}
+              >
+                {NAV_ICONS[item.href]}
+              </span>
               {item.label}
             </a>
           );
