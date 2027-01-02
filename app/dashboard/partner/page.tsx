@@ -6,7 +6,6 @@ import { CoupleHeader } from './components/CoupleHeader'
 import { CoupleHabits } from './components/CoupleHabits'
 import { PartnerToday } from './components/PartnerToday'
 import { SharedGoals } from './components/SharedGoals'
-import { formatFocusMinutes } from '@/lib/utils'
 
 // 禁用页面缓存
 export const dynamic = 'force-dynamic'
@@ -149,18 +148,6 @@ export default async function PartnerPage() {
   const todayTasksCompleted = todayTasks?.filter(t => t.status === 'completed').length || 0
   const todayTasksTotal = todayTasks?.length || 0
 
-  // 获取伴侣今日专注时长
-  const { data: pomodoroSessions } = await supabase
-    .from('pomodoro_sessions')
-    .select('duration')
-    .eq('user_id', partner.id)
-    .eq('mode', 'work')
-    .eq('completed', true)
-    .not('ended_at', 'is', null)
-    .gte('ended_at', todayStart.toISOString())
-    .lte('ended_at', todayEnd.toISOString())
-
-  const todayFocusTime = Math.round((pomodoroSessions?.reduce((sum, s) => sum + s.duration, 0) || 0) / 60)
 
   // 获取伴侣习惯统计
   const { data: allHabits } = await supabase
@@ -225,9 +212,8 @@ export default async function PartnerPage() {
     <main className="mx-auto max-w-3xl px-3.5 pb-24 pt-5">
       <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
 
-      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {statCard(`${todayTasksCompleted}/${todayTasksTotal}`, '今日任务')}
-        {statCard(formatFocusMinutes(todayFocusTime), '专注时长')}
         {statCard(`${habitsChecked}个`, '习惯打卡')}
         {statCard(`${activeProjects?.length || 0}个`, '活跃项目')}
       </div>

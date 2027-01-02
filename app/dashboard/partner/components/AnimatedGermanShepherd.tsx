@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HandHeart, Utensils } from 'lucide-react'
-import { PET_ADULT, PET_PUPPY, PET_SLEEP, PET_TEEN, PET_WAVE } from './petImages'
+import { PET_PUPPY, PET_SLEEP, PET_WAVE } from './petImages'
 
 interface AnimatedGermanShepherdProps {
   stageIndex?: number
@@ -19,14 +19,8 @@ interface AnimatedGermanShepherdProps {
   onPetPointerDown?: (event: React.PointerEvent<HTMLDivElement>) => void
 }
 
-// 3 大成长阶段，阶段内体型随进度插值放大
-const STAGE_HEIGHT_RANGES: Array<[number, number]> = [
-  [150, 175],
-  [185, 210],
-  [225, 250],
-]
-const STAGE_IMAGES = [PET_PUPPY, PET_TEEN, PET_ADULT]
-const STAGE_LABELS = ['幼犬德牧', '少年德牧', '成年德牧']
+// 形象固定幼年体，尺寸保持成年大小（阶段文案/成长条仍按真实阶段显示）
+const HEIGHT_RANGE: [number, number] = [225, 250]
 
 export function AnimatedGermanShepherd({
   stageIndex = 0,
@@ -41,8 +35,8 @@ export function AnimatedGermanShepherd({
   onPetClick,
   onPetPointerDown,
 }: AnimatedGermanShepherdProps) {
-  const idx = Math.min(Math.max(stageIndex, 0), 2)
-  const [minHeight, maxHeight] = STAGE_HEIGHT_RANGES[idx]
+  void stageIndex
+  const [minHeight, maxHeight] = HEIGHT_RANGE
   const petHeight = Math.round(
     minHeight + (maxHeight - minHeight) * (Math.min(Math.max(progress, 0), 100) / 100)
   )
@@ -61,7 +55,7 @@ export function AnimatedGermanShepherd({
 
   // 预加载全部形象，避免切换姿势时闪烁
   useEffect(() => {
-    ;[PET_PUPPY, PET_TEEN, PET_ADULT, PET_WAVE, PET_SLEEP].forEach((src) => {
+    ;[PET_PUPPY, PET_WAVE, PET_SLEEP].forEach((src) => {
       const img = new window.Image()
       img.src = src
     })
@@ -119,8 +113,8 @@ export function AnimatedGermanShepherd({
     [showWave]
   )
 
-  const petSrc = sleeping ? PET_SLEEP : showWave ? PET_WAVE : STAGE_IMAGES[idx]
-  const petAlt = sleeping ? '睡觉的德牧' : showWave ? '打招呼的德牧' : STAGE_LABELS[idx]
+  const petSrc = sleeping ? PET_SLEEP : showWave ? PET_WAVE : PET_PUPPY
+  const petAlt = sleeping ? '睡觉的德牧幼犬' : showWave ? '打招呼的德牧幼犬' : '德牧幼犬'
   // 睡觉图是横版趴姿，高度收一点避免撑满卡片
   const imgHeight = sleeping ? Math.round(petHeight * 0.72) : petHeight
   const imgAnimClass = sleeping

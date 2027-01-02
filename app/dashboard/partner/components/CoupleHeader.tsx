@@ -27,7 +27,7 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
   const [showSettings, setShowSettings] = useState(false)
   const [form, setForm] = useState<Settings>({ together_since: '', next_meet_date: '', next_meet_note: '', last_meet_date: '' })
   const [saving, setSaving] = useState(false)
-  const [encouraged, setEncouraged] = useState(false)
+  const [encourageState, setEncourageState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const today = shanghaiToday()
 
   const load = async () => {
@@ -65,9 +65,18 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
   }
 
   const encourage = async () => {
-    const ok = await sendMessage('♥ 鼓励一下：你今天也很棒，继续加油！', '❤️')
-    if (ok) { setEncouraged(true); setTimeout(() => setEncouraged(false), 2500) }
-    else alert('发送失败，请重试')
+    if (encourageState === 'sending') return
+    setEncourageState('sending')
+    try {
+      const ok = await Promise.race([
+        sendMessage('♥ 鼓励一下：你今天也很棒，继续加油！', '❤️'),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 8000)),
+      ])
+      setEncourageState(ok ? 'sent' : 'failed')
+    } catch {
+      setEncourageState('failed')
+    }
+    setTimeout(() => setEncourageState('idle'), 3000)
   }
 
   const togetherDays = settings?.together_since ? daysBetween(settings.together_since, today) + 1 : null
@@ -93,8 +102,8 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
             {togetherDays !== null ? `在一起第 ${togetherDays} 天` : '点这里设置在一起的日子'}
           </button>
         </div>
-        <button type="button" onClick={() => void encourage()} className="flex-none cursor-pointer rounded-full border-none bg-[#fde8e8] px-3.5 py-2 text-[13px] font-bold text-[#b31e1e]">
-          {encouraged ? '已发送 ♥' : '♥ 鼓励一下'}
+        <button type="button" onClick={() => void encourage()} disabled={encourageState === 'sending'} className="relative z-10 flex-none cursor-pointer rounded-full border-none bg-[#fde8e8] px-3.5 py-2 text-[13px] font-bold text-[#b31e1e] transition-transform active:scale-95 disabled:opacity-60">
+          {encourageState === 'sending' ? '发送中…' : encourageState === 'sent' ? '已发送 ♥' : encourageState === 'failed' ? '发送失败，点我重试' : '♥ 鼓励一下'}
         </button>
       </div>
 

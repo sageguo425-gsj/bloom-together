@@ -228,10 +228,13 @@ export function PartnerPet({
     }
   }
 
-  const todayLine = (counts: Record<PetActionType, number>) =>
-    PET_ACTIONS.map(
-      (action) => `${action.name}${counts[action.type] > 0 ? '✓' : '·'}`
-    ).join(' ')
+  // 只列今天真正做过的动作；一个都没做就明说，避免占位符被误读成已完成
+  const todayLine = (counts: Record<PetActionType, number>, emptyText: string) => {
+    const done = PET_ACTIONS.filter((action) => counts[action.type] > 0).map(
+      (action) => `${action.name}✓`
+    )
+    return done.length > 0 ? done.join(' ') : emptyText
+  }
 
   return (
     <div className="relative h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 flex flex-col overflow-hidden">
@@ -280,8 +283,8 @@ export function PartnerPet({
 
       {/* 两人今日照顾状态 */}
       <div className="mt-3 rounded-2xl bg-[#f2f8ee] px-3 py-2 text-xs font-semibold text-[#3d6b42] space-y-0.5">
-        <div>你今天：{todayLine(myCounts)}</div>
-        <div>对方今天：{todayLine(partnerCounts)}</div>
+        <div>你今天：{todayLine(myCounts, '还没陪它')}</div>
+        <div>对方今天：{todayLine(partnerCounts, '还没来陪它')}</div>
       </div>
 
       {/* 四种互动 */}
