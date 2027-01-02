@@ -59,8 +59,20 @@ export default function DashboardLayout({
 
   useEffect(() => {
     const checkAuth = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      // 先用本地 session 立刻放行，避免跨海验证卡住整页；后台再校验
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) setLoading(false);
+      const timeout = new Promise<null>((r) => setTimeout(() => r(null), 6000));
+      const result = await Promise.race([
+        supabase.auth.getUser().then((r) => r.data.user).catch(() => null),
+        timeout,
+      ]);
+      if (result === null && !session) {
+        // 网络超时且无本地 session：放行进页面，各板块自行处理未登录
+        setLoading(false);
+        return;
+      }
+      if (!result && !session) {
         router.push('/login');
         return;
       }
