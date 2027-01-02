@@ -173,6 +173,7 @@ export default function HomeSections({ userId }: { userId: string }) {
   const [tagProjects, setTagProjects] = useState<TagProject[]>([]);
   const [tagHabits, setTagHabits] = useState<TagHabit[]>([]);
   const [todoTag, setTodoTag] = useState<TagValue>({ projectId: null, habitId: null });
+  const [editingTask, setEditingTask] = useState<{ id: string; kind: 'todo' | 'ddl' } | null>(null);
   const [accountingTab, setAccountingTab] = useState<'tx' | 'account'>('tx');
 
   const load = useCallback(async () => {
@@ -281,29 +282,61 @@ export default function HomeSections({ userId }: { userId: string }) {
     }
   };
 
+  const openEditTodo = (task: Task) => {
+    setEditingTask({ id: task.id, kind: 'todo' });
+    setNewTodo(task.title);
+    setNewTodoTime(task.start_time ? task.start_time.slice(0, 5) : '');
+    setTodoTag({ projectId: task.project_id ?? null, habitId: task.habit_id ?? null });
+    setCreateModal('todo');
+  };
+
+  const openEditDdl = (task: Task) => {
+    setEditingTask({ id: task.id, kind: 'ddl' });
+    setNewDdl(task.title);
+    setNewDdlDate(task.date);
+    setCreateModal('ddl');
+  };
+
   const addTodo = async () => {
     const title = newTodo.trim();
     if (!title) return;
-    const { error } = await supabase.from('tasks').insert([
-      {
-        user_id: userId,
-        title,
-        date: today,
-        start_time: newTodoTime || null,
-        status: 'pending',
-        priority: 'medium',
-        tags: [],
-        project_id: todoTag.projectId,
-        habit_id: todoTag.habitId,
-      },
-    ]);
-    if (error) {
-      alert(`新建失败：${error.message}`);
-      return;
+    if (editingTask?.kind === 'todo') {
+      const { error } = await supabase
+        .from('tasks')
+        .update({
+          title,
+          start_time: newTodoTime || null,
+          project_id: todoTag.projectId,
+          habit_id: todoTag.habitId,
+        })
+        .eq('id', editingTask.id);
+      if (error) {
+        alert(`保存失败：${error.message}`);
+        return;
+      }
+    } else {
+      const { error } = await supabase.from('tasks').insert([
+        {
+          user_id: userId,
+          title,
+          date: today,
+          start_time: newTodoTime || null,
+          status: 'pending',
+          priority: 'medium',
+          tags: [],
+          project_id: todoTag.projectId,
+          habit_id: todoTag.habitId,
+        },
+      ]);
+      if (error) {
+        alert(`新建失败：${error.message}`);
+        return;
+      }
     }
     setNewTodo('');
     setNewTodoTime('');
     setTodoTag({ projectId: null, habitId: null });
+    setEditingTask(null);
     setCreateModal(null);
     void load();
   };
@@ -311,22 +344,34 @@ export default function HomeSections({ userId }: { userId: string }) {
   const addDdl = async () => {
     const title = newDdl.trim();
     if (!title || !newDdlDate) return;
-    const { error } = await supabase.from('tasks').insert([
-      {
-        user_id: userId,
-        title,
-        date: newDdlDate,
-        status: 'pending',
-        priority: 'high',
-        tags: [],
-        description: 'Obsidian DDL 同步',
-      },
-    ]);
-    if (error) {
-      alert(`新建失败：${error.message}`);
-      return;
+    if (editingTask?.kind === 'ddl') {
+      const { error } = await supabase
+        .from('tasks')
+        .update({ title, date: newDdlDate, description: 'Obsidian DDL 同步' })
+        .eq('id', editingTask.id);
+      if (error) {
+        alert(`保存失败：${error.message}`);
+        return;
+      }
+    } else {
+      const { error } = await supabase.from('tasks').insert([
+        {
+          user_id: userId,
+          title,
+          date: newDdlDate,
+          status: 'pending',
+          priority: 'high',
+          tags: [],
+          description: 'Obsidian DDL 同步',
+        },
+      ]);
+      if (error) {
+        alert(`新建失败：${error.message}`);
+        return;
+      }
     }
     setNewDdl('');
+    setEditingTask(null);
     setCreateModal(null);
     void load();
   };
@@ -600,7 +645,7 @@ export default function HomeSections({ userId }: { userId: string }) {
 
       {/* 今日待办 */}
       <section className="mt-3.5">
-        {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`, () => setCreateModal('todo'))}
+        {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`, () => { setEditingTask(null); setNewTodo(''); setNewTodoTime(''); setTodoTag({ projectId: null, habitId: null }); setCreateModal('todo'); })}
         <div className={card}>
           {todayTasks.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">今天暂无待办</p>
@@ -610,12 +655,13 @@ export default function HomeSections({ userId }: { userId: string }) {
               return (
                 <div
                   key={task.id}
-                  className="flex items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-[7px] text-sm last:border-none"
+                  onClick={() => openEditTodo(task)}
+                  className="flex cursor-pointer items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-[7px] text-sm last:border-none"
                 >
                   <button
                     type="button"
                     aria-label={done ? '标记未完成' : '标记完成'}
-                    onClick={() => void toggleTask(task, 'today')}
+                    onClick={(e) => { e.stopPropagation(); void toggleTask(task, 'today'); }}
                     className={checkbox(done)}
                   >
                     {done ? '✓' : ''}
@@ -645,7 +691,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                         </span>
                       ) : null;
                     })()}
-                  {(task.tags ?? []).map((tag) => (
+                  {(task.tags ?? []).filter((tag) => tag !== 'study').map((tag) => (
                     <span
                       key={tag}
                       className="flex-none rounded-full bg-[#e3f0dd] px-2 py-0.5 text-[10px] text-[#4a7a4e]"
@@ -653,7 +699,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                       {TASK_TAG_LABELS[tag as TaskTag] ?? tag}
                     </span>
                   ))}
-                  <button type="button" aria-label="删除待办" onClick={() => void deleteTask(task)} className={delBtn}>
+                  <button type="button" aria-label="删除待办" onClick={(e) => { e.stopPropagation(); void deleteTask(task); }} className={delBtn}>
                     ✕
                   </button>
                 </div>
@@ -665,7 +711,7 @@ export default function HomeSections({ userId }: { userId: string }) {
 
       {/* DDL */}
       <section className="mt-3.5">
-        {sectionTitle('DDL', '按日期排序', () => setCreateModal('ddl'))}
+        {sectionTitle('DDL', '按日期排序', () => { setEditingTask(null); setNewDdl(''); setNewDdlDate(today); setCreateModal('ddl'); })}
         <div className={card}>
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
@@ -676,12 +722,13 @@ export default function HomeSections({ userId }: { userId: string }) {
               return (
                 <div
                   key={ddl.id}
-                  className="flex items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-2 text-sm last:border-none"
+                  onClick={() => openEditDdl(ddl)}
+                  className="flex cursor-pointer items-center gap-2.5 border-b border-dashed border-[#78aa78]/25 py-2 text-sm last:border-none"
                 >
                   <button
                     type="button"
                     aria-label="标记完成"
-                    onClick={() => void toggleTask(ddl, 'ddl')}
+                    onClick={(e) => { e.stopPropagation(); void toggleTask(ddl, 'ddl'); }}
                     className={checkbox(false)}
                   />
                   <span className="flex-1">
@@ -695,7 +742,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   >
                     {left === null ? ddl.date : left <= 0 ? '今天' : left === 1 ? '明天' : `${left} 天`}
                   </span>
-                  <button type="button" aria-label="删除 DDL" onClick={() => void deleteTask(ddl)} className={delBtn}>
+                  <button type="button" aria-label="删除 DDL" onClick={(e) => { e.stopPropagation(); void deleteTask(ddl); }} className={delBtn}>
                     ✕
                   </button>
                 </div>
@@ -956,7 +1003,7 @@ export default function HomeSections({ userId }: { userId: string }) {
       {createModal && (
         <div
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
-          onClick={() => setCreateModal(null)}
+          onClick={() => { setCreateModal(null); setEditingTask(null); }}
         >
           <div
             className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] px-5 pt-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
@@ -966,9 +1013,13 @@ export default function HomeSections({ userId }: { userId: string }) {
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-base font-bold text-[#2e5e34]">
                 {createModal === 'todo'
-                  ? '新建待办'
+                  ? editingTask?.kind === 'todo'
+                    ? '编辑待办'
+                    : '新建待办'
                   : createModal === 'ddl'
-                    ? '新建 DDL'
+                    ? editingTask?.kind === 'ddl'
+                      ? '编辑 DDL'
+                      : '新建 DDL'
                     : createModal === 'sub'
                       ? editingSub === null
                         ? '新建订阅'
@@ -977,7 +1028,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                         ? '新建论文'
                         : '记账'}
               </h3>
-              <button type="button" aria-label="关闭" onClick={() => setCreateModal(null)} className={delBtn}>
+              <button type="button" aria-label="关闭" onClick={() => { setCreateModal(null); setEditingTask(null); }} className={delBtn}>
                 ✕
               </button>
             </div>
@@ -1002,7 +1053,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                 <TagPicker projects={tagProjects} habits={tagHabits} value={todoTag} onChange={setTodoTag} />
                 <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   <button type="button" onClick={() => void addTodo()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                    创建待办
+                    {editingTask?.kind === 'todo' ? '保存' : '创建待办'}
                   </button>
                 </div>
               </div>
@@ -1027,7 +1078,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                 </label>
                 <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                   <button type="button" onClick={() => void addDdl()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                    创建 DDL
+                    {editingTask?.kind === 'ddl' ? '保存' : '创建 DDL'}
                   </button>
                 </div>
               </div>
