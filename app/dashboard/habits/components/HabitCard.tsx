@@ -121,16 +121,31 @@ export default function HabitCard({
 
   const toggleToday = useCallback(async () => {
     if (submitting) return;
+    // 乐观更新圆点与本月次数，立刻响应；失败回滚
+    const prevDates = checkinDates;
+    const prevMonthCount = monthCount;
+    setCheckinDates((prev) => {
+      const next = new Set(prev);
+      if (todayDone) next.delete(today);
+      else next.add(today);
+      return next;
+    });
+    setMonthCount((n) => Math.max(n + (todayDone ? -1 : 1), 0));
     setSubmitting(true);
     try {
       const success = todayDone
         ? await onCancelCheckin(habit.id, today)
         : await onCheckin(habit.id, undefined, today);
-      if (success) await loadCheckins();
+      if (success) {
+        void loadCheckins(); // 后台校准，不阻塞界面
+      } else {
+        setCheckinDates(prevDates);
+        setMonthCount(prevMonthCount);
+      }
     } finally {
       setSubmitting(false);
     }
-  }, [habit.id, loadCheckins, onCancelCheckin, onCheckin, submitting, today, todayDone]);
+  }, [checkinDates, habit.id, loadCheckins, monthCount, onCancelCheckin, onCheckin, submitting, today, todayDone]);
 
   const handleCardClick = () => {
     if (suppressClickRef.current) {
@@ -199,16 +214,39 @@ export default function HabitCard({
       onDelete(habit.id);
       return;
     }
+    // 乐观更新周圆点/详情月历/本月次数
+    const targetDate = confirmState.date;
+    const isMakeup = confirmState.type === 'makeup';
+    const prevDates = checkinDates;
+    const prevDetailDates = detailDates;
+    const prevMonthCount = monthCount;
+    const applyDelta = (prev: Set<string>) => {
+      const next = new Set(prev);
+      if (isMakeup) next.add(targetDate);
+      else next.delete(targetDate);
+      return next;
+    };
+    setCheckinDates(applyDelta);
+    setDetailDates(applyDelta);
+    if (targetDate.slice(0, 7) === today.slice(0, 7)) {
+      setMonthCount((n) => Math.max(n + (isMakeup ? 1 : -1), 0));
+    }
+    setConfirmState(null);
     setSubmitting(true);
     try {
-      const success =
-        confirmState.type === 'makeup'
-          ? await onCheckin(habit.id, undefined, confirmState.date, true)
-          : await onCancelCheckin(habit.id, confirmState.date);
-      if (success) { await loadCheckins(); if (detailOpen) await loadDetailMonth(detailMonth); }
+      const success = isMakeup
+        ? await onCheckin(habit.id, undefined, targetDate, true)
+        : await onCancelCheckin(habit.id, targetDate);
+      if (success) {
+        void loadCheckins();
+        if (detailOpen) void loadDetailMonth(detailMonth);
+      } else {
+        setCheckinDates(prevDates);
+        setDetailDates(prevDetailDates);
+        setMonthCount(prevMonthCount);
+      }
     } finally {
       setSubmitting(false);
-      setConfirmState(null);
     }
   };
 

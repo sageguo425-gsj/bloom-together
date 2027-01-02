@@ -255,31 +255,37 @@ export default function HomeSections({ userId }: { userId: string }) {
     }
     const { error } = await supabase.from('tasks').update({ status: next }).eq('id', task.id);
     if (error) {
+      // 本地回滚，不等 refetch
+      if (list === 'today') {
+        setTodayTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
+      } else {
+        setDdls((prev) => [...prev, task].sort((a, b) => a.date.localeCompare(b.date)));
+      }
       alert(`操作失败：${error.message}`);
-      void load();
       return;
     }
-    // 带习惯标签的待办完成 → 自动打卡（取消完成不撤销打卡）
+    // 带习惯标签的待办完成 → 自动打卡（取消完成不撤销打卡），后台跑不阻塞
     if (next === 'completed' && task.habit_id) {
-      try {
-        await autoCheckinHabitToday(supabase, userId, task.habit_id);
-      } catch (checkinError) {
+      void autoCheckinHabitToday(supabase, userId, task.habit_id).catch((checkinError) => {
         alert(
           `待办已完成，但自动打卡失败：${
             checkinError instanceof Error ? checkinError.message : '未知错误'
           }`
         );
-      }
+      });
     }
   };
 
   const deleteTask = async (task: Task) => {
+    const prevToday = todayTasks;
+    const prevDdls = ddls;
     setTodayTasks((prev) => prev.filter((t) => t.id !== task.id));
     setDdls((prev) => prev.filter((t) => t.id !== task.id));
     const { error } = await supabase.from('tasks').delete().eq('id', task.id);
     if (error) {
+      setTodayTasks(prevToday);
+      setDdls(prevDdls);
       alert(`删除失败：${error.message}`);
-      void load();
     }
   };
 
@@ -302,89 +308,159 @@ export default function HomeSections({ userId }: { userId: string }) {
   const addTodo = async () => {
     const title = newTodo.trim();
     if (!title) return;
+    const startTime = newTodoTime || null;
+    const tag = todoTag;
+    // 先关弹窗、清表单，界面立刻响应
+    setNewTodo('');
+    setNewTodoTime('');
+    setTodoTag({ projectId: null, habitId: null });
+    setCreateModal(null);
     if (editingTask?.kind === 'todo') {
+      const editId = editingTask.id;
+      setEditingTask(null);
+      const prev = todayTasks;
+      setTodayTasks((list) =>
+        list.map((t) =>
+          t.id === editId
+            ? { ...t, title, start_time: startTime ?? undefined, project_id: tag.projectId ?? undefined, habit_id: tag.habitId ?? undefined }
+            : t
+        )
+      );
       const { error } = await supabase
         .from('tasks')
-        .update({
-          title,
-          start_time: newTodoTime || null,
-          project_id: todoTag.projectId,
-          habit_id: todoTag.habitId,
-        })
-        .eq('id', editingTask.id);
+        .update({ title, start_time: startTime, project_id: tag.projectId, habit_id: tag.habitId })
+        .eq('id', editId);
       if (error) {
+        setTodayTasks(prev);
         alert(`保存失败：${error.message}`);
-        return;
       }
-    } else {
-      const { error } = await supabase.from('tasks').insert([
+      return;
+    }
+    // 新建：临时 id 先插入，成功换真实行，失败移除
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const tempTask = {
+      id: tempId,
+      user_id: userId,
+      title,
+      date: today,
+      start_time: startTime ?? undefined,
+      status: 'pending',
+      priority: 'medium',
+      tags: [],
+      project_id: tag.projectId ?? undefined,
+      habit_id: tag.habitId ?? undefined,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as Task;
+    setTodayTasks((list) => [...list, tempTask]);
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert([
         {
           user_id: userId,
           title,
           date: today,
-          start_time: newTodoTime || null,
+          start_time: startTime,
           status: 'pending',
           priority: 'medium',
           tags: [],
-          project_id: todoTag.projectId,
-          habit_id: todoTag.habitId,
+          project_id: tag.projectId,
+          habit_id: tag.habitId,
         },
-      ]);
-      if (error) {
-        alert(`新建失败：${error.message}`);
-        return;
-      }
+      ])
+      .select()
+      .single();
+    if (error) {
+      setTodayTasks((list) => list.filter((t) => t.id !== tempId));
+      alert(`新建失败：${error.message}`);
+      return;
     }
-    setNewTodo('');
-    setNewTodoTime('');
-    setTodoTag({ projectId: null, habitId: null });
-    setEditingTask(null);
-    setCreateModal(null);
-    void load();
+    if (data) {
+      setTodayTasks((list) => list.map((t) => (t.id === tempId ? (data as Task) : t)));
+    }
   };
 
   const addDdl = async () => {
     const title = newDdl.trim();
     if (!title || !newDdlDate) return;
+    const date = newDdlDate;
+    const tag = ddlTag;
+    setNewDdl('');
+    setDdlTag({ projectId: null, habitId: null });
+    setCreateModal(null);
     if (editingTask?.kind === 'ddl') {
+      const editId = editingTask.id;
+      setEditingTask(null);
+      const prev = ddls;
+      setDdls((list) =>
+        list
+          .map((t) =>
+            t.id === editId
+              ? { ...t, title, date, project_id: tag.projectId ?? undefined, habit_id: tag.habitId ?? undefined }
+              : t
+          )
+          .filter((t) => t.date >= today)
+          .sort((a, b) => a.date.localeCompare(b.date))
+      );
       const { error } = await supabase
         .from('tasks')
         .update({
           title,
-          date: newDdlDate,
+          date,
           description: 'Obsidian DDL 同步',
-          project_id: ddlTag.projectId,
-          habit_id: ddlTag.habitId,
+          project_id: tag.projectId,
+          habit_id: tag.habitId,
         })
-        .eq('id', editingTask.id);
+        .eq('id', editId);
       if (error) {
+        setDdls(prev);
         alert(`保存失败：${error.message}`);
-        return;
       }
-    } else {
-      const { error } = await supabase.from('tasks').insert([
+      return;
+    }
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const tempTask = {
+      id: tempId,
+      user_id: userId,
+      title,
+      date,
+      status: 'pending',
+      priority: 'high',
+      tags: [],
+      description: 'Obsidian DDL 同步',
+      project_id: tag.projectId ?? undefined,
+      habit_id: tag.habitId ?? undefined,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as Task;
+    if (date >= today) {
+      setDdls((list) => [...list, tempTask].sort((a, b) => a.date.localeCompare(b.date)));
+    }
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert([
         {
           user_id: userId,
           title,
-          date: newDdlDate,
+          date,
           status: 'pending',
           priority: 'high',
           tags: [],
           description: 'Obsidian DDL 同步',
-          project_id: ddlTag.projectId,
-          habit_id: ddlTag.habitId,
+          project_id: tag.projectId,
+          habit_id: tag.habitId,
         },
-      ]);
-      if (error) {
-        alert(`新建失败：${error.message}`);
-        return;
-      }
+      ])
+      .select()
+      .single();
+    if (error) {
+      setDdls((list) => list.filter((t) => t.id !== tempId));
+      alert(`新建失败：${error.message}`);
+      return;
     }
-    setNewDdl('');
-    setDdlTag({ projectId: null, habitId: null });
-    setEditingTask(null);
-    setCreateModal(null);
-    void load();
+    if (data) {
+      setDdls((list) => list.map((t) => (t.id === tempId ? (data as Task) : t)));
+    }
   };
 
   // ---- AI 订阅 ----

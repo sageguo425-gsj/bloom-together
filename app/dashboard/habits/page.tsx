@@ -187,72 +187,75 @@ export default function HabitsPage() {
 
   const handleCreateHabit = async (formData: HabitFormData) => {
     if (!user) return;
-
-    try {
-      console.log('Creating habit with data:', formData);
-      console.log('User ID:', user.id);
-
-      const { data, error } = await supabase
-        .from('habits')
-        .insert([
-          {
-            ...formData,
-            user_id: user.id,
-            current_streak: 0,
-            longest_streak: 0,
-            total_checkins: 0,
-            is_active: true,
-          },
-        ])
-        .select()
-        .single();
-
-      if (error) {
-        console.error('Supabase error:', error);
-        throw error;
-      }
-
-      console.log('Habit created successfully:', data);
-      setHabits([data, ...habits]);
-      setShowCreateModal(false);
-    } catch (error) {
-      console.error('创建习惯失败:', error);
-      console.error('Error details:', JSON.stringify(error, null, 2));
+    setShowCreateModal(false);
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const tempHabit = {
+      ...formData,
+      id: tempId,
+      user_id: user.id,
+      current_streak: 0,
+      longest_streak: 0,
+      total_checkins: 0,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as Habit;
+    setHabits((list) => [tempHabit, ...list]);
+    const { data, error } = await supabase
+      .from('habits')
+      .insert([
+        {
+          ...formData,
+          user_id: user.id,
+          current_streak: 0,
+          longest_streak: 0,
+          total_checkins: 0,
+          is_active: true,
+        },
+      ])
+      .select()
+      .single();
+    if (error) {
+      setHabits((list) => list.filter((h) => h.id !== tempId));
       alert(`创建习惯失败：${getErrorMessage(error) || '请检查数据库是否已正确设置'}`);
+      return;
+    }
+    if (data) {
+      setHabits((list) => list.map((h) => (h.id === tempId ? (data as Habit) : h)));
     }
   };
 
   const handleUpdateHabit = async (formData: HabitFormData) => {
     if (!editingHabit) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('habits')
-        .update(formData)
-        .eq('id', editingHabit.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      setHabits(habits.map((h) => (h.id === editingHabit.id ? data : h)));
-      setEditingHabit(null);
-    } catch (error) {
-      console.error('更新习惯失败:', error);
+    const editId = editingHabit.id;
+    const prev = habits;
+    setEditingHabit(null);
+    setHabits((list) => list.map((h) => (h.id === editId ? { ...h, ...formData } : h)));
+    const { data, error } = await supabase
+      .from('habits')
+      .update(formData)
+      .eq('id', editId)
+      .select()
+      .single();
+    if (error) {
+      setHabits(prev);
       alert('更新习惯失败，请重试');
+      return;
+    }
+    if (data) {
+      setHabits((list) => list.map((h) => (h.id === editId ? (data as Habit) : h)));
     }
   };
 
   const handleDeleteHabit = async (habitId: string) => {
-    try {
-      const { error } = await supabase
-        .from('habits')
-        .update({ is_active: false })
-        .eq('id', habitId);
-
-      if (error) throw error;
-      setHabits(habits.filter((h) => h.id !== habitId));
-    } catch (error) {
-      console.error('删除习惯失败:', error);
+    const prev = habits;
+    setHabits((list) => list.filter((h) => h.id !== habitId));
+    const { error } = await supabase
+      .from('habits')
+      .update({ is_active: false })
+      .eq('id', habitId);
+    if (error) {
+      setHabits(prev);
       alert('删除习惯失败，请重试');
     }
   };
@@ -271,62 +274,79 @@ export default function HabitsPage() {
       timeZone: 'Asia/Shanghai',
     });
 
-    try {
-      if (isMakeup) {
-        if (checkinDate >= today) {
-          alert('补打卡只能选择今天之前的日期');
-          return false;
-        }
-
-        if (monthlyMakeupUsed >= MAKEUP_CHECKIN_LIMIT_PER_MONTH) {
-          alert('本月补打卡次数已经用完啦');
-          return false;
-        }
+    if (isMakeup) {
+      if (checkinDate >= today) {
+        alert('补打卡只能选择今天之前的日期');
+        return false;
       }
+      if (monthlyMakeupUsed >= MAKEUP_CHECKIN_LIMIT_PER_MONTH) {
+        alert('本月补打卡次数已经用完啦');
+        return false;
+      }
+    }
 
+    // 乐观更新统计，界面立刻变；后台校验+写入，失败回滚
+    const prevHabits = habits;
+    const prevMakeupUsed = monthlyMakeupUsed;
+    setHabits((list) =>
+      list.map((h) => {
+        if (h.id !== habitId) return h;
+        if (checkinDate === today) {
+          const streak =
+            h.last_checkin_date === addDays(today, -1) ? h.current_streak + 1 : 1;
+          return {
+            ...h,
+            current_streak: streak,
+            longest_streak: Math.max(h.longest_streak, streak),
+            total_checkins: h.total_checkins + 1,
+            last_checkin_date: today,
+          };
+        }
+        return { ...h, total_checkins: h.total_checkins + 1 };
+      })
+    );
+    if (isMakeup) setMonthlyMakeupUsed((n) => n + 1);
+    showCheckinSuccess(isMakeup ? '补打卡成功' : '打卡成功');
+
+    try {
       const { data: existingCheckin, error: existingError } = await supabase
         .from('habit_checkins')
         .select('id')
         .eq('habit_id', habitId)
         .eq('checkin_date', checkinDate)
         .maybeSingle();
-
       if (existingError) throw existingError;
-
       if (existingCheckin) {
+        setHabits(prevHabits);
+        setMonthlyMakeupUsed(prevMakeupUsed);
         alert(isMakeup ? '这一天已经打卡过了！' : '今天已经打卡过了！');
         return false;
       }
 
-      const { error: checkinError } = await supabase
-        .from('habit_checkins')
-        .insert({
-          habit_id: habitId,
-          user_id: user.id,
-          checkin_date: checkinDate,
-          checkin_time: now,
-          note: isMakeup ? `${MAKEUP_NOTE_PREFIX}${note?.trim() || '无备注'}` : note,
-          auto_checkin: false,
-        });
-
+      const { error: checkinError } = await supabase.from('habit_checkins').insert({
+        habit_id: habitId,
+        user_id: user.id,
+        checkin_date: checkinDate,
+        checkin_time: now,
+        note: isMakeup ? `${MAKEUP_NOTE_PREFIX}${note?.trim() || '无备注'}` : note,
+        auto_checkin: false,
+      });
       if (checkinError) throw checkinError;
 
-      const expResult = await addExpForHabitCheckin(user.id);
-
+      // 经验、统计重算、补卡用量互不依赖，并行后台跑
+      const [expResult] = await Promise.all([
+        addExpForHabitCheckin(user.id),
+        recalculateHabitStats(habitId),
+        isMakeup ? loadMonthlyMakeupUsage(user.id) : Promise.resolve(),
+      ]);
       if (expResult.success && expResult.leveledUp) {
         alert(`🎉 恭喜升级到 Lv.${expResult.newLevel}！`);
       }
-
-      await recalculateHabitStats(habitId);
-
-      if (isMakeup) {
-        await loadMonthlyMakeupUsage(user.id);
-      }
-
-      showCheckinSuccess(isMakeup ? '补打卡成功' : '打卡成功');
       return true;
     } catch (error) {
       console.error('打卡失败:', error);
+      setHabits(prevHabits);
+      setMonthlyMakeupUsed(prevMakeupUsed);
       alert('打卡失败，请重试');
       return false;
     }
@@ -334,6 +354,29 @@ export default function HabitsPage() {
 
   const handleCancelCheckin = async (habitId: string, checkinDate: string) => {
     if (!user) return false;
+    const today = getShanghaiDate();
+
+    // 乐观更新统计；若最终是「转自动打卡保留」或失败，再回滚
+    const prevHabits = habits;
+    const prevMakeupUsed = monthlyMakeupUsed;
+    setHabits((list) =>
+      list.map((h) => {
+        if (h.id !== habitId) return h;
+        if (checkinDate === today) {
+          return {
+            ...h,
+            current_streak: Math.max(h.current_streak - 1, 0),
+            total_checkins: Math.max(h.total_checkins - 1, 0),
+            last_checkin_date: addDays(today, -1),
+          };
+        }
+        return { ...h, total_checkins: Math.max(h.total_checkins - 1, 0) };
+      })
+    );
+    const rollback = () => {
+      setHabits(prevHabits);
+      setMonthlyMakeupUsed(prevMakeupUsed);
+    };
 
     try {
       const { data: existingCheckin, error: existingError } = await supabase
@@ -343,12 +386,14 @@ export default function HabitsPage() {
         .eq('user_id', user.id)
         .eq('checkin_date', checkinDate)
         .maybeSingle();
-
       if (existingError) throw existingError;
-
       if (!existingCheckin) {
+        rollback();
         alert('没有找到这一天的打卡记录');
         return false;
+      }
+      if (existingCheckin.note?.startsWith(MAKEUP_NOTE_PREFIX)) {
+        setMonthlyMakeupUsed((n) => Math.max(n - 1, 0));
       }
 
       const { count: completedLinkedTasks, error: linkedTasksError } = await supabase
@@ -362,6 +407,7 @@ export default function HabitsPage() {
 
       if ((completedLinkedTasks || 0) > 0) {
         if (existingCheckin.auto_checkin) {
+          rollback();
           alert('这一天仍有已完成的关联任务，撤销任务完成后才能取消自动打卡。');
           return false;
         }
@@ -370,9 +416,15 @@ export default function HabitsPage() {
           .update({ auto_checkin: true, note: null })
           .eq('id', existingCheckin.id);
         if (conversionError) throw conversionError;
-        await removeExpForHabitCheckin(user.id);
-        await recalculateHabitStats(habitId);
-        if (existingCheckin.note?.startsWith(MAKEUP_NOTE_PREFIX)) await loadMonthlyMakeupUsage(user.id);
+        // 打卡记录仍保留，统计回滚后后台重算校准
+        rollback();
+        await Promise.all([
+          removeExpForHabitCheckin(user.id),
+          recalculateHabitStats(habitId),
+          existingCheckin.note?.startsWith(MAKEUP_NOTE_PREFIX)
+            ? loadMonthlyMakeupUsage(user.id)
+            : Promise.resolve(),
+        ]);
         showCheckinSuccess('已撤销手动打卡；关联任务的自动打卡仍保留');
         return true;
       }
@@ -381,21 +433,22 @@ export default function HabitsPage() {
         .from('habit_checkins')
         .delete()
         .eq('id', existingCheckin.id);
-
       if (deleteError) throw deleteError;
 
-      if (!existingCheckin.auto_checkin) {
-        await removeExpForHabitCheckin(user.id);
-      }
-
-      await recalculateHabitStats(habitId);
-      if (existingCheckin.note?.startsWith(MAKEUP_NOTE_PREFIX)) {
-        await loadMonthlyMakeupUsage(user.id);
-      }
       showCheckinSuccess('已取消打卡');
+      await Promise.all([
+        existingCheckin.auto_checkin
+          ? Promise.resolve()
+          : removeExpForHabitCheckin(user.id),
+        recalculateHabitStats(habitId),
+        existingCheckin.note?.startsWith(MAKEUP_NOTE_PREFIX)
+          ? loadMonthlyMakeupUsage(user.id)
+          : Promise.resolve(),
+      ]);
       return true;
     } catch (error) {
       console.error('取消打卡失败:', error);
+      rollback();
       alert('取消打卡失败，请重试');
       return false;
     }

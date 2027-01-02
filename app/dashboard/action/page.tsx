@@ -181,30 +181,29 @@ export default function ActionPage() {
       .update({ status: next, completed_at: next === 'completed' ? new Date().toISOString() : null })
       .eq('id', task.id);
     if (error) {
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
       alert(`操作失败：${error.message}`);
-      if (user) void load(user.id);
       return;
     }
-    // 带习惯标签的任务完成 → 自动打卡（取消完成不撤销打卡）
+    // 带习惯标签的任务完成 → 自动打卡（取消完成不撤销打卡），后台跑不阻塞
     if (next === 'completed' && task.habit_id && user) {
-      try {
-        await autoCheckinHabitToday(supabase, user.id, task.habit_id);
-      } catch (checkinError) {
+      void autoCheckinHabitToday(supabase, user.id, task.habit_id).catch((checkinError) => {
         alert(
           `任务已完成，但自动打卡失败：${
             checkinError instanceof Error ? checkinError.message : '未知错误'
           }`
         );
-      }
+      });
     }
   };
 
   const deleteTask = async (task: Task) => {
-    setTasks((prev) => prev.filter((t) => t.id !== task.id));
+    const prev = tasks;
+    setTasks((list) => list.filter((t) => t.id !== task.id));
     const { error } = await supabase.from('tasks').delete().eq('id', task.id);
     if (error) {
+      setTasks(prev);
       alert(`删除失败：${error.message}`);
-      if (user) void load(user.id);
     }
   };
 
@@ -218,75 +217,134 @@ export default function ActionPage() {
   const createTask = async () => {
     const title = taskForm.title.trim();
     if (!title || !user || saving) return;
-    setSaving(true);
-    const { error } = await supabase.from('tasks').insert([
-      {
-        user_id: user.id,
-        title,
-        date: taskForm.date || today,
-        status: 'pending',
-        priority: 'medium',
-        tags: [],
-        project_id: taskTag.projectId,
-        habit_id: taskTag.habitId,
-      },
-    ]);
-    setSaving(false);
+    const date = taskForm.date || today;
+    const tag = taskTag;
+    setCreateOpen(false);
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const tempTask = {
+      id: tempId,
+      user_id: user.id,
+      title,
+      date,
+      status: 'pending',
+      priority: 'medium',
+      tags: [],
+      project_id: tag.projectId ?? undefined,
+      habit_id: tag.habitId ?? undefined,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as Task;
+    setTasks((list) => [...list, tempTask]);
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert([
+        {
+          user_id: user.id,
+          title,
+          date,
+          status: 'pending',
+          priority: 'medium',
+          tags: [],
+          project_id: tag.projectId,
+          habit_id: tag.habitId,
+        },
+      ])
+      .select()
+      .single();
     if (error) {
+      setTasks((list) => list.filter((t) => t.id !== tempId));
       alert(`新建失败：${error.message}`);
       return;
     }
-    setCreateOpen(false);
-    void load(user.id);
+    if (data) {
+      setTasks((list) => list.map((t) => (t.id === tempId ? (data as Task) : t)));
+    }
   };
 
   // ---- 项目操作 ----
   const createProject = async () => {
     const title = projectForm.title.trim();
     if (!title || !user || saving) return;
-    setSaving(true);
-    const { error } = await supabase.from('projects').insert({
+    const form = projectForm;
+    setProjectForm({ title: '', description: '', start_date: today, end_date: '' });
+    setCreateOpen(false);
+    // 临时负数 id 先上屏，成功换真实行，失败移除
+    const tempId = -Date.now();
+    const tempProject = {
+      id: tempId,
       user_id: user.id,
       title,
-      description: projectForm.description.trim(),
-      start_date: projectForm.start_date || today,
-      end_date: projectForm.end_date || projectForm.start_date || today,
+      description: form.description.trim(),
+      start_date: form.start_date || today,
+      end_date: form.end_date || form.start_date || today,
       total_tasks: 0,
       priority: 'medium',
       status: 'pending',
       is_shared: false,
-    });
-    setSaving(false);
+      is_pinned: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as Project;
+    setProjects((list) => [...list, tempProject]);
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({
+        user_id: user.id,
+        title,
+        description: form.description.trim(),
+        start_date: form.start_date || today,
+        end_date: form.end_date || form.start_date || today,
+        total_tasks: 0,
+        priority: 'medium',
+        status: 'pending',
+        is_shared: false,
+      })
+      .select()
+      .single();
     if (error) {
+      setProjects((list) => list.filter((pr) => pr.id !== tempId));
       alert(`创建项目失败：${error.message}`);
       return;
     }
-    setProjectForm({ title: '', description: '', start_date: today, end_date: '' });
-    setCreateOpen(false);
-    void load(user.id);
+    if (data) {
+      setProjects((list) => list.map((pr) => (pr.id === tempId ? (data as Project) : pr)));
+    }
   };
 
   const saveProjectEdit = async () => {
     if (!editingProject || !user || saving) return;
-    setSaving(true);
+    const edited = editingProject;
+    const prev = projects;
+    setEditingProject(null);
+    setProjects((list) =>
+      list.map((pr) =>
+        pr.id === edited.id
+          ? {
+              ...pr,
+              title: edited.title.trim(),
+              description: edited.description ?? '',
+              start_date: edited.start_date,
+              end_date: edited.end_date,
+              status: edited.status,
+            }
+          : pr
+      )
+    );
     const { error } = await supabase
       .from('projects')
       .update({
-        title: editingProject.title.trim(),
-        description: editingProject.description ?? '',
-        start_date: editingProject.start_date,
-        end_date: editingProject.end_date,
-        status: editingProject.status,
+        title: edited.title.trim(),
+        description: edited.description ?? '',
+        start_date: edited.start_date,
+        end_date: edited.end_date,
+        status: edited.status,
       })
-      .eq('id', editingProject.id)
+      .eq('id', edited.id)
       .eq('user_id', user.id);
-    setSaving(false);
     if (error) {
+      setProjects(prev);
       alert(`保存失败：${error.message}`);
-      return;
     }
-    setEditingProject(null);
-    void load(user.id);
   };
 
   const togglePin = async (project: Project) => {
@@ -299,20 +357,21 @@ export default function ActionPage() {
       .eq('id', project.id)
       .eq('user_id', user?.id ?? '');
     if (error) {
+      setProjects((prev) => prev.map((p) => (p.id === project.id ? project : p)));
       alert(`更新置顶状态失败：${error.message}`);
-      if (user) void load(user.id);
     }
   };
 
   const deleteProject = async (project: Project) => {
     setMenuProjectId(null);
     if (!window.confirm(`确定删除项目「${project.title}」吗？项目下的任务不会被删除。`)) return;
+    const prev = projects;
+    setProjects((list) => list.filter((pr) => pr.id !== project.id));
     const { error } = await supabase.from('projects').delete().eq('id', project.id);
     if (error) {
+      setProjects(prev);
       alert(`删除项目失败：${error.message}`);
-      return;
     }
-    if (user) void load(user.id);
   };
 
   // ---- 渲染小件 ----

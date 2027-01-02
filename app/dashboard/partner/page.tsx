@@ -56,27 +56,80 @@ export default async function PartnerPage() {
     )
   }
 
-  const { data: currentUserExpData } = await supabase
-    .from('users')
-    .select('exp, exp_spent')
-    .eq('id', user.id)
-    .single()
+  const [user1Id, user2Id] = [user.id, partner.id].sort()
+  const coupleKey = `${user1Id}:${user2Id}`
+
+  // 获取伴侣当日任务（使用东八区日期，避免部署环境时区影响）
+  const now = new Date()
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+  const todayStart = new Date(`${today}T00:00:00.000+08:00`)
+  const todayEnd = new Date(`${today}T23:59:59.999+08:00`)
+
+  // 以下查询互不依赖，全部并行（原来串行 9 趟往返）
+  const [
+    { data: currentUserExpData },
+    { data: existingPet },
+    { data: todayIncompleteTasks },
+    { data: completedTodayTasks },
+    { data: todayTasks },
+    { data: allHabits },
+    { data: todayCheckins },
+    { data: activeProjects },
+    { data: projects },
+  ] = await Promise.all([
+    supabase.from('users').select('exp, exp_spent').eq('id', user.id).single(),
+    supabase.from('couple_pets').select('*').eq('couple_key', coupleKey).maybeSingle(),
+    supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', partner.id)
+      .eq('date', today)
+      .in('status', ['pending', 'in_progress'])
+      .order('date', { ascending: true })
+      .order('start_time', { ascending: true })
+      .limit(50),
+    supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', partner.id)
+      .eq('status', 'completed')
+      .not('completed_at', 'is', null)
+      .gte('completed_at', todayStart.toISOString())
+      .lte('completed_at', todayEnd.toISOString())
+      .order('completed_at', { ascending: false })
+      .limit(50),
+    supabase.from('tasks').select('id, status').eq('user_id', partner.id).eq('date', today),
+    supabase.from('habits').select('id').eq('user_id', partner.id).eq('is_active', true),
+    supabase
+      .from('habit_checkins')
+      .select('habit_id')
+      .eq('user_id', partner.id)
+      .gte('created_at', `${today}T00:00:00`)
+      .lte('created_at', `${today}T23:59:59`),
+    supabase
+      .from('projects')
+      .select('id')
+      .eq('user_id', partner.id)
+      .in('status', ['active', 'pending', 'in_progress']),
+    // 伴侣未完成的项目。伴侣空间沿用既有读取权限，不依赖 is_shared 标记。
+    supabase
+      .from('projects')
+      .select('*')
+      .eq('user_id', partner.id)
+      .neq('status', 'completed')
+      .order('created_at', { ascending: false }),
+  ])
 
   const userTotalExp = currentUserExpData?.exp || 0
   const userSpentExp = currentUserExpData?.exp_spent || 0
   const availableExp = Math.max(userTotalExp - userSpentExp, 0)
 
-  const [user1Id, user2Id] = [user.id, partner.id].sort()
-  const coupleKey = `${user1Id}:${user2Id}`
-
-  const { data: existingPet } = await supabase
-    .from('couple_pets')
-    .select('*')
-    .eq('couple_key', coupleKey)
-    .maybeSingle()
-
   let couplePet = existingPet
-
   if (!couplePet) {
     const { data: createdPet } = await supabase
       .from('couple_pets')
@@ -104,83 +157,11 @@ export default async function PartnerPage() {
     }
   }
 
-  // 获取伴侣当日任务（使用东八区日期，避免部署环境时区影响）
-  const now = new Date()
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
-  const todayStart = new Date(`${today}T00:00:00.000+08:00`)
-  const todayEnd = new Date(`${today}T23:59:59.999+08:00`)
-
-  // 获取伴侣当日尚未完成的任务
-  const { data: todayIncompleteTasks } = await supabase
-    .from('tasks')
-    .select('*')
-    .eq('user_id', partner.id)
-    .eq('date', today)
-    .in('status', ['pending', 'in_progress'])
-    .order('date', { ascending: true })
-    .order('start_time', { ascending: true })
-    .limit(50)
-
-  // 获取伴侣当日完成的任务
-  const { data: completedTodayTasks } = await supabase
-    .from('tasks')
-    .select('*')
-    .eq('user_id', partner.id)
-    .eq('status', 'completed')
-    .not('completed_at', 'is', null)
-    .gte('completed_at', todayStart.toISOString())
-    .lte('completed_at', todayEnd.toISOString())
-    .order('completed_at', { ascending: false })
-    .limit(50)
-
-  // 获取伴侣今日任务统计
-  const { data: todayTasks } = await supabase
-    .from('tasks')
-    .select('id, status')
-    .eq('user_id', partner.id)
-    .eq('date', today)
-
   const todayTasksCompleted = todayTasks?.filter(t => t.status === 'completed').length || 0
   const todayTasksTotal = todayTasks?.length || 0
-
-
-  // 获取伴侣习惯统计
-  const { data: allHabits } = await supabase
-    .from('habits')
-    .select('id')
-    .eq('user_id', partner.id)
-    .eq('is_active', true)
-
-  const { data: todayCheckins } = await supabase
-    .from('habit_checkins')
-    .select('habit_id')
-    .eq('user_id', partner.id)
-    .gte('created_at', `${today}T00:00:00`)
-    .lte('created_at', `${today}T23:59:59`)
-
   const habitsChecked = todayCheckins?.length || 0
   const habitsTotal = allHabits?.length || 0
-
-  // 获取伴侣活跃项目数（已完成项目不计入）
-  const { data: activeProjects } = await supabase
-    .from('projects')
-    .select('id')
-    .eq('user_id', partner.id)
-    .in('status', ['active', 'pending', 'in_progress'])
-
-
-  // 获取伴侣未完成的项目。伴侣空间沿用既有读取权限，不依赖 is_shared 标记。
-  const { data: projects } = await supabase
-    .from('projects')
-    .select('*')
-    .eq('user_id', partner.id)
-    .neq('status', 'completed')
-    .order('created_at', { ascending: false })
+  void habitsTotal
 
   const projectTitleById = new Map(
     (projects || []).map((project) => [project.id, project.title])
