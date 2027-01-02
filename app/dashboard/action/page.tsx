@@ -575,11 +575,11 @@ export default function ActionPage() {
       {/* 新建弹窗（底部抽屉） */}
       {createOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setCreateOpen(false)}
         >
           <div
-            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
+            className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] px-5 pt-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#cfe3c8] sm:hidden" />
@@ -638,9 +638,11 @@ export default function ActionPage() {
                   value={taskTag}
                   onChange={setTaskTag}
                 />
-                <button type="button" disabled={saving} onClick={() => void createTask()} className={primaryBtn}>
-                  创建任务
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" disabled={saving} onClick={() => void createTask()} className={primaryBtn}>
+                    创建任务
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -684,9 +686,11 @@ export default function ActionPage() {
                     />
                   </label>
                 </div>
-                <button type="button" disabled={saving} onClick={() => void createProject()} className={primaryBtn}>
-                  创建项目
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" disabled={saving} onClick={() => void createProject()} className={primaryBtn}>
+                    创建项目
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -696,11 +700,11 @@ export default function ActionPage() {
       {/* 编辑项目弹窗 */}
       {editingProject && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setEditingProject(null)}
         >
           <div
-            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
+            className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] px-5 pt-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#cfe3c8] sm:hidden" />
@@ -767,9 +771,11 @@ export default function ActionPage() {
                   ))}
                 </div>
               </div>
-              <button type="button" disabled={saving} onClick={() => void saveProjectEdit()} className={primaryBtn}>
-                保存
-              </button>
+              <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                <button type="button" disabled={saving} onClick={() => void saveProjectEdit()} className={primaryBtn}>
+                  保存
+                </button>
+              </div>
             </div>
           </div>
         </div>

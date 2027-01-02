@@ -312,7 +312,7 @@ export default function TaskForm({ task, initialValues, onSubmit, onCancel }: Ta
   }, [formData.start_time, formData.end_time]);
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="relative shrink-0 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-8 py-6">

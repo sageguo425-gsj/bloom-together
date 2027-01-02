@@ -640,7 +640,7 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100/50">
         <div className="p-8 border-b border-emerald-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">编辑项目</h2>
@@ -811,7 +811,7 @@ function AddJournalModal({ projectId, onClose, onSuccess }: { projectId: string;
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full shadow-2xl border border-teal-100/50">
         <div className="p-8 border-b border-teal-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">添加项目日记</h2>
@@ -895,7 +895,7 @@ function AddTaskModal({ projectId, userId, onClose, onSuccess }: { projectId: st
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-blue-100/50">
         <div className="p-8 border-b border-blue-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">添加项目任务</h2>
@@ -1049,7 +1049,7 @@ function EditTaskModal({ task, onClose, onSuccess }: { task: Task; onClose: () =
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-blue-100/50">
         <div className="p-8 border-b border-blue-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">编辑任务</h2>

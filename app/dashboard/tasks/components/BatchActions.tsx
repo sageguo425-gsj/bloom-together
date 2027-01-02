@@ -95,7 +95,7 @@ export default function BatchActions({
 
       {/* 移动日期选择模态框 */}
       {showMoveModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
             <h3 className="text-xl font-medium text-gray-900 mb-4">
               移动任务到新日期

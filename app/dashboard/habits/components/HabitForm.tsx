@@ -81,11 +81,11 @@ export default function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1d3320]/35"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#1d3320]/35"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-[420px] max-h-[92vh] overflow-y-auto bg-[#f7fbf4] rounded-t-[22px] sm:rounded-[22px] px-[18px] pt-2.5 pb-5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)]"
+        className="flex w-full max-w-[420px] max-h-[92dvh] flex-col overflow-y-auto bg-[#f7fbf4] rounded-t-[22px] sm:rounded-[22px] px-[18px] pt-2.5 shadow-[0_-8px_30px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* 拖拽条（手机端） */}
@@ -213,12 +213,14 @@ export default function HabitForm({ habit, onSubmit, onCancel }: HabitFormProps)
             placeholder="为什么想养成这个习惯？"
           />
 
-          <button
-            type="submit"
-            className="w-full mt-[18px] rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] text-white font-bold text-[15px] py-[13px] transition hover:shadow-lg"
-          >
-            {habit ? '保存' : '创建习惯'}
-          </button>
+          <div className="sticky bottom-0 z-10 -mx-[18px] mt-[18px] border-t border-[#78aa78]/25 bg-[#f7fbf4] px-[18px] pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <button
+              type="submit"
+              className="w-full rounded-full bg-gradient-to-br from-[#2e5e34] to-[#5a9367] text-white font-bold text-[15px] py-[13px] transition hover:shadow-lg"
+            >
+              {habit ? '保存' : '创建习惯'}
+            </button>
+          </div>
         </form>
       </div>
     </div>

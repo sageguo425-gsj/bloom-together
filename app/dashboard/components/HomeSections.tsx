@@ -955,11 +955,11 @@ export default function HomeSections({ userId }: { userId: string }) {
       {/* 新建弹窗（底部抽屉） */}
       {createModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setCreateModal(null)}
         >
           <div
-            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
+            className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-[22px] border border-[#78aa78]/35 bg-[#f7fbf4] px-5 pt-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#cfe3c8] sm:hidden" />
@@ -1000,9 +1000,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                   <input type="time" className={`${input} w-full`} value={newTodoTime} onChange={(e) => setNewTodoTime(e.target.value)} />
                 </label>
                 <TagPicker projects={tagProjects} habits={tagHabits} value={todoTag} onChange={setTodoTag} />
-                <button type="button" onClick={() => void addTodo()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                  创建待办
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" onClick={() => void addTodo()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                    创建待办
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1023,9 +1025,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                   <span className="mb-1 block text-xs font-bold text-[#3d6b42]">截止日期</span>
                   <input type="date" className={`${input} w-full`} value={newDdlDate} onChange={(e) => setNewDdlDate(e.target.value)} />
                 </label>
-                <button type="button" onClick={() => void addDdl()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                  创建 DDL
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" onClick={() => void addDdl()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                    创建 DDL
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1043,9 +1047,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                   <span className="mb-1 block text-xs font-bold text-[#3d6b42]">备注（价格/周期）</span>
                   <input className={`${input} w-full`} placeholder="如 月付 720 日元" value={subForm.note} onChange={(e) => setSubForm({ ...subForm, note: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void saveSubscription()} />
                 </label>
-                <button type="button" onClick={() => void saveSubscription()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                  {editingSub === null ? '创建订阅' : '保存'}
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" onClick={() => void saveSubscription()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                    {editingSub === null ? '创建订阅' : '保存'}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1067,9 +1073,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                     ))}
                   </select>
                 </label>
-                <button type="button" onClick={() => void addPaper()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                  创建论文
-                </button>
+                <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <button type="button" onClick={() => void addPaper()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                    创建论文
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1110,9 +1118,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                       <input type="date" className={`${input} w-[150px] flex-none`} value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} />
                     </div>
                     <input className={`${input} w-full`} placeholder="备注" value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void addTransaction()} />
-                    <button type="button" onClick={() => void addTransaction()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                      记账
-                    </button>
+                    <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                      <button type="button" onClick={() => void addTransaction()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                        记账
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -1124,9 +1134,11 @@ export default function HomeSections({ userId }: { userId: string }) {
                       <span className="mb-1 block text-xs font-bold text-[#3d6b42]">初始余额</span>
                       <input type="number" inputMode="decimal" className={`${input} w-full`} placeholder="0" value={accountForm.initial} onChange={(e) => setAccountForm({ ...accountForm, initial: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void addAccount()} />
                     </label>
-                    <button type="button" onClick={() => void addAccount()} className={`${addBtn} w-full rounded-full py-2.5`}>
-                      加账户
-                    </button>
+                    <div className="sticky bottom-0 z-10 -mx-5 border-t border-[#78aa78]/25 bg-[#f7fbf4] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                      <button type="button" onClick={() => void addAccount()} className={`${addBtn} w-full rounded-full py-2.5`}>
+                        加账户
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1138,11 +1150,11 @@ export default function HomeSections({ userId }: { userId: string }) {
       {/* 论文详情编辑弹窗 */}
       {editingPaper && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
           onClick={() => setEditingPaper(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-[#78aa78]/35 bg-white/90 p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] backdrop-blur"
+            className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#78aa78]/35 bg-white/90 px-5 pt-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] backdrop-blur"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -1208,7 +1220,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                 />
               </label>
             </div>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex justify-end gap-2 border-t border-[#78aa78]/25 bg-[#fbfdf9] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => setEditingPaper(null)}

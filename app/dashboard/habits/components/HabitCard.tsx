@@ -327,8 +327,8 @@ export default function HabitCard({
           { days: 100, icon: '🌳' }, { days: 365, icon: '🏆' },
         ];
         return (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setDetailOpen(false)}>
-            <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/30 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setDetailOpen(false)}>
+            <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_12px_36px_rgba(46,94,52,0.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center gap-3">
                 <div className="text-3xl leading-none">{habit.icon}</div>
                 <div className="min-w-0 flex-1">
@@ -399,7 +399,7 @@ export default function HabitCard({
       {/* 确认弹窗：补卡 / 取消打卡 / 删除 */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 p-4 backdrop-blur-sm"
           onClick={() => setConfirmState(null)}
         >
           <div

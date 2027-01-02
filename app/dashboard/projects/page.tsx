@@ -314,7 +314,7 @@ function CreateProjectModal({ onClose, onSuccess, userId }: { onClose: () => voi
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100/50">
         <div className="p-8 border-b border-emerald-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">创建新项目</h2>
@@ -488,7 +488,7 @@ function EditProjectModal({ project, onClose, onSuccess }: { project: Project; o
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
       <div className="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-emerald-100/50">
         <div className="p-8 border-b border-emerald-100/50">
           <h2 className="text-3xl font-extralight text-gray-900">编辑项目</h2>

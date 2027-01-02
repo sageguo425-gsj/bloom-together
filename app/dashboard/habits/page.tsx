@@ -403,7 +403,7 @@ export default function HabitsPage() {
 
   const showCheckinSuccess = (message: string) => {
     const successDiv = document.createElement('div');
-    successDiv.className = 'fixed inset-0 z-50 flex items-center justify-center pointer-events-none';
+    successDiv.className = 'fixed inset-0 z-[70] flex items-center justify-center pointer-events-none';
     successDiv.innerHTML = `
       <div class="flex flex-col items-center gap-3 rounded-3xl bg-white/95 px-8 py-7 shadow-2xl border border-emerald-100">
         <div class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-4xl font-light text-white">✓</div>

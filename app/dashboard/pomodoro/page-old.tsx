@@ -280,7 +280,7 @@ export default function PomodoroPage() {
   // 全屏模式
   if (isFullscreen) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-br from-emerald-500 via-teal-600 to-green-600 flex items-center justify-center z-50">
+      <div className="fixed inset-0 bg-gradient-to-br from-emerald-500 via-teal-600 to-green-600 flex items-center justify-center z-[70]">
         <div className="text-center text-white">
           <p className="text-2xl font-light mb-4 opacity-90">
             {pomodoroTimer.mode === 'work' ? '专注工作' : '休息时间'}
@@ -538,7 +538,7 @@ export default function PomodoroPage() {
 
       {/* 时长设置模态框 */}
       {showDurationModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8">
             <h3 className="text-2xl font-light text-gray-900 mb-6">设置番茄钟时长</h3>
 
