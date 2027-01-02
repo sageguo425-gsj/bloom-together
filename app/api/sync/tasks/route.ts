@@ -106,5 +106,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ home: data });
   }
 
+  if (action === 'messages') {
+    // 对方发来的鼓励类留言（鼓励一下/夸夸/加油），供 Muse 轮询后微信提醒
+    const { data, error } = await supabase
+      .from('messages')
+      .select('id,content,created_at,sender_id')
+      .eq('receiver_id', userId)
+      .or("content.like.♥ 鼓励一下%,content.like.♥ 夸夸%,content.like.👏 加油%")
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ messages: data });
+  }
+
   return NextResponse.json({ error: 'unknown action' }, { status: 400 });
 }
