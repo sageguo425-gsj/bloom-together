@@ -216,7 +216,7 @@ export default function ActionPage() {
         date: taskForm.date || today,
         status: 'pending',
         priority: 'medium',
-        tags: ['study'],
+        tags: [],
         project_id: taskTag.projectId,
         habit_id: taskTag.habitId,
       },

@@ -292,7 +292,7 @@ export default function HomeSections({ userId }: { userId: string }) {
         start_time: newTodoTime || null,
         status: 'pending',
         priority: 'medium',
-        tags: ['study'],
+        tags: [],
         project_id: todoTag.projectId,
         habit_id: todoTag.habitId,
       },
@@ -318,7 +318,7 @@ export default function HomeSections({ userId }: { userId: string }) {
         date: newDdlDate,
         status: 'pending',
         priority: 'high',
-        tags: ['study'],
+        tags: [],
         description: 'Obsidian DDL 同步',
       },
     ]);
