@@ -21,11 +21,15 @@ export function DashboardNav() {
   const supabase = createClient()
 
   // 自动检测当前页面
-  const getCurrentPage = (): 'home' | 'tasks' | 'pomodoro' | 'projects' | 'habits' | 'partner' => {
+  const getCurrentPage = (): 'home' | 'action' | 'pomodoro' | 'habits' | 'partner' => {
     if (pathname === '/dashboard') return 'home'
-    if (pathname?.startsWith('/dashboard/tasks')) return 'tasks'
+    if (
+      pathname?.startsWith('/dashboard/action') ||
+      pathname?.startsWith('/dashboard/tasks') ||
+      pathname?.startsWith('/dashboard/projects')
+    )
+      return 'action'
     if (pathname?.startsWith('/dashboard/pomodoro')) return 'pomodoro'
-    if (pathname?.startsWith('/dashboard/projects')) return 'projects'
     if (pathname?.startsWith('/dashboard/habits')) return 'habits'
     if (pathname?.startsWith('/dashboard/partner')) return 'partner'
     return 'home'
@@ -78,24 +82,14 @@ export function DashboardNav() {
                   首页
                 </Link>
                 <Link
-                  href="/dashboard/projects"
+                  href="/dashboard/action"
                   className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
-                    currentPage === 'projects'
+                    currentPage === 'action'
                       ? 'text-white bg-white/20'
                       : 'text-white/80 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  项目
-                </Link>
-                <Link
-                  href="/dashboard/tasks"
-                  className={`px-5 py-2.5 rounded-full font-medium text-sm transition-all ${
-                    currentPage === 'tasks'
-                      ? 'text-white bg-white/20'
-                      : 'text-white/80 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  任务
+                  ⚡ 行动
                 </Link>
                 <Link
                   href="/dashboard/habits"
@@ -280,26 +274,15 @@ export function DashboardNav() {
                 首页
               </Link>
               <Link
-                href="/dashboard/projects"
+                href="/dashboard/action"
                 onClick={() => setShowMobileMenu(false)}
                 className={`block px-4 py-3 rounded-lg font-medium text-sm transition-all ${
-                  currentPage === 'projects'
+                  currentPage === 'action'
                     ? 'text-white bg-white/20'
                     : 'text-white/80 hover:text-white hover:bg-white/10'
                 }`}
               >
-                项目
-              </Link>
-              <Link
-                href="/dashboard/tasks"
-                onClick={() => setShowMobileMenu(false)}
-                className={`block px-4 py-3 rounded-lg font-medium text-sm transition-all ${
-                  currentPage === 'tasks'
-                    ? 'text-white bg-white/20'
-                    : 'text-white/80 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                任务
+                ⚡ 行动
               </Link>
               <Link
                 href="/dashboard/habits"

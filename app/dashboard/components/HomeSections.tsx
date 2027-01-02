@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { TASK_TAG_LABELS, type Task, type TaskTag } from '@/lib/types/task';
+import TagPicker, { type TagHabit, type TagProject, type TagValue } from './TagPicker';
+import { autoCheckinHabitToday } from '@/lib/services/habitAutoCheckin';
 
 // 新主页板块（与 Obsidian Homepage 对应），全部可交互：
 // 横幅 / 今日待办 / DDL / AI 订阅 / 论文工作台 / 记账
@@ -168,10 +170,13 @@ export default function HomeSections({ userId }: { userId: string }) {
   });
   const [accountForm, setAccountForm] = useState({ name: '', initial: '' });
   const [createModal, setCreateModal] = useState<'todo' | 'ddl' | 'sub' | 'paper' | 'accounting' | null>(null);
+  const [tagProjects, setTagProjects] = useState<TagProject[]>([]);
+  const [tagHabits, setTagHabits] = useState<TagHabit[]>([]);
+  const [todoTag, setTodoTag] = useState<TagValue>({ projectId: null, habitId: null });
   const [accountingTab, setAccountingTab] = useState<'tx' | 'account'>('tx');
 
   const load = useCallback(async () => {
-    const [todayRes, ddlRes, syncRes] = await Promise.allSettled([
+    const [todayRes, ddlRes, syncRes, projectRes, habitRes] = await Promise.allSettled([
       supabase
         .from('tasks')
         .select('*')
@@ -187,12 +192,30 @@ export default function HomeSections({ userId }: { userId: string }) {
         .gte('date', today)
         .order('date', { ascending: true }),
       supabase.from('home_sync').select('payload,updated_at').eq('user_id', userId).maybeSingle(),
+      supabase
+        .from('projects')
+        .select('id, title, is_pinned')
+        .eq('user_id', userId)
+        .in('status', ['pending', 'in_progress'])
+        .order('title'),
+      supabase
+        .from('habits')
+        .select('id, name, icon')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .order('name'),
     ]);
     if (todayRes.status === 'fulfilled' && !todayRes.value.error) {
       setTodayTasks((todayRes.value.data ?? []) as Task[]);
     }
     if (ddlRes.status === 'fulfilled' && !ddlRes.value.error) {
       setDdls((ddlRes.value.data ?? []) as Task[]);
+    }
+    if (projectRes.status === 'fulfilled' && !projectRes.value.error) {
+      setTagProjects((projectRes.value.data ?? []) as TagProject[]);
+    }
+    if (habitRes.status === 'fulfilled' && !habitRes.value.error) {
+      setTagHabits((habitRes.value.data ?? []) as TagHabit[]);
     }
     if (syncRes.status === 'fulfilled' && !syncRes.value.error && syncRes.value.data) {
       setPayload((syncRes.value.data.payload ?? {}) as HomePayload);
@@ -232,6 +255,19 @@ export default function HomeSections({ userId }: { userId: string }) {
     if (error) {
       alert(`操作失败：${error.message}`);
       void load();
+      return;
+    }
+    // 带习惯标签的待办完成 → 自动打卡（取消完成不撤销打卡）
+    if (next === 'completed' && task.habit_id) {
+      try {
+        await autoCheckinHabitToday(supabase, userId, task.habit_id);
+      } catch (checkinError) {
+        alert(
+          `待办已完成，但自动打卡失败：${
+            checkinError instanceof Error ? checkinError.message : '未知错误'
+          }`
+        );
+      }
     }
   };
 
@@ -257,6 +293,8 @@ export default function HomeSections({ userId }: { userId: string }) {
         status: 'pending',
         priority: 'medium',
         tags: ['study'],
+        project_id: todoTag.projectId,
+        habit_id: todoTag.habitId,
       },
     ]);
     if (error) {
@@ -265,6 +303,7 @@ export default function HomeSections({ userId }: { userId: string }) {
     }
     setNewTodo('');
     setNewTodoTime('');
+    setTodoTag({ projectId: null, habitId: null });
     setCreateModal(null);
     void load();
   };
@@ -587,6 +626,25 @@ export default function HomeSections({ userId }: { userId: string }) {
                       <span className="ml-2 text-xs text-[#7a9a7d]">{task.start_time.slice(0, 5)}</span>
                     ) : null}
                   </span>
+                  {task.project_id != null &&
+                    (() => {
+                      const proj = tagProjects.find((p) => p.id === task.project_id);
+                      return proj ? (
+                        <span className="flex-none rounded-full bg-[#e3f0dd] px-2 py-0.5 text-[11px] font-bold text-[#2e5e34]">
+                          {proj.is_pinned ? '📌 ' : ''}
+                          {proj.title}
+                        </span>
+                      ) : null;
+                    })()}
+                  {task.habit_id &&
+                    (() => {
+                      const habit = tagHabits.find((h) => h.id === task.habit_id);
+                      return habit ? (
+                        <span className="flex-none rounded-full bg-[#fff3d6] px-2 py-0.5 text-[11px] font-bold text-[#9a6b12]">
+                          {habit.icon} {habit.name}
+                        </span>
+                      ) : null;
+                    })()}
                   {(task.tags ?? []).map((tag) => (
                     <span
                       key={tag}
@@ -941,6 +999,7 @@ export default function HomeSections({ userId }: { userId: string }) {
                   <span className="mb-1 block text-xs font-bold text-[#3d6b42]">时间（可选）</span>
                   <input type="time" className={`${input} w-full`} value={newTodoTime} onChange={(e) => setNewTodoTime(e.target.value)} />
                 </label>
+                <TagPicker projects={tagProjects} habits={tagHabits} value={todoTag} onChange={setTodoTag} />
                 <button type="button" onClick={() => void addTodo()} className={`${addBtn} w-full rounded-full py-2.5`}>
                   创建待办
                 </button>

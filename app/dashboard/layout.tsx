@@ -18,8 +18,7 @@ const BG =
 
 const MOBILE_NAV = [
   { href: '/dashboard', label: '主页', icon: '⌂' },
-  { href: '/dashboard/projects', label: '项目', icon: '▦' },
-  { href: '/dashboard/tasks', label: '任务', icon: '✓' },
+  { href: '/dashboard/action', label: '行动', icon: '⚡' },
   { href: '/dashboard/pomodoro', label: '番茄钟', icon: '◷' },
   { href: '/dashboard/habits', label: '习惯', icon: '♡' },
   { href: '/dashboard/partner', label: '伴侣', icon: '⚭' },
@@ -77,7 +76,11 @@ export default function DashboardLayout({
           const active =
             item.href === '/dashboard'
               ? pathname === '/dashboard'
-              : pathname?.startsWith(item.href);
+              : item.href === '/dashboard/action'
+                ? pathname?.startsWith('/dashboard/action') ||
+                  pathname?.startsWith('/dashboard/projects') ||
+                  pathname?.startsWith('/dashboard/tasks')
+                : pathname?.startsWith(item.href);
           return (
             <Link
               key={item.href}
