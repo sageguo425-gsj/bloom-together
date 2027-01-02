@@ -18,7 +18,7 @@ function addDays(d: string, n: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
-export function CoupleHabits({ coupleKey, myId, partnerId, myName, partnerName }: { coupleKey: string; myId: string; partnerId: string; myName: string; partnerName: string }) {
+export function CoupleHabits({ coupleKey, myId, partnerId, myName, partnerName, myAvatar, partnerAvatar }: { coupleKey: string; myId: string; partnerId: string; myName: string; partnerName: string; myAvatar?: string | null; partnerAvatar?: string | null }) {
   const [habits, setHabits] = useState<CoupleHabit[]>([])
   const [checkins, setCheckins] = useState<Checkin[]>([])
   const [showCreate, setShowCreate] = useState(false)
@@ -125,14 +125,14 @@ export function CoupleHabits({ coupleKey, myId, partnerId, myName, partnerName }
               <button type="button" aria-label="删除" onClick={() => void remove(h)} className="flex-none cursor-pointer border-none bg-transparent text-sm text-[#c4d4c4]">✕</button>
             </div>
             <div className="mt-3 flex items-center gap-2.5 rounded-xl bg-[#f7fbf4] px-3 py-2.5">
-              <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#2e5e34] text-[15px] font-extrabold text-white">{myName.charAt(0).toUpperCase()}</div>
+              {myAvatar ? <img src={myAvatar} alt={myName} className="h-[38px] w-[38px] flex-none rounded-full object-cover" /> : <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#2e5e34] text-[15px] font-extrabold text-white">{myName.charAt(0).toUpperCase()}</div>}
               <div className="min-w-0 flex-1 text-[13px] text-[#1d3320]"><b>你</b>
                 <div className={myDone ? 'text-xs text-[#3d6b42]' : 'text-xs text-[#7a9a7d]'}>{myDone ? `✓ 今天 ${fmtTime(myTime)} 已打卡` : '今天还没打卡'}</div>
               </div>
               {!myDone && <button type="button" onClick={() => void checkin(h.id)} className="flex-none cursor-pointer rounded-full border-none bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-4 py-2 text-[13px] font-bold text-white">打卡</button>}
             </div>
             <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-[#f7fbf4] px-3 py-2.5">
-              <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#e8a13c] text-[15px] font-extrabold text-white">{partnerName.charAt(0).toUpperCase()}</div>
+              {partnerAvatar ? <img src={partnerAvatar} alt={partnerName} className="h-[38px] w-[38px] flex-none rounded-full object-cover" /> : <div className="grid h-[38px] w-[38px] flex-none place-items-center rounded-full bg-[#e8a13c] text-[15px] font-extrabold text-white">{partnerName.charAt(0).toUpperCase()}</div>}
               <div className="min-w-0 flex-1 text-[13px] text-[#1d3320]"><b>对方</b>
                 <div className={partnerDone ? 'text-xs text-[#3d6b42]' : 'text-xs text-[#7a9a7d]'}>{partnerDone ? `✓ 今天 ${fmtTime(partnerTime)} 已打卡` : '今天还没打卡'}</div>
               </div>

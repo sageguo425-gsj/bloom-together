@@ -22,7 +22,7 @@ function fmtDate(d: string): string {
   return `${Number(m)}月${Number(day)}日`
 }
 
-export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: string; myName: string; partnerName: string }) {
+export function CoupleHeader({ coupleKey, myName, partnerName, myAvatar, partnerAvatar }: { coupleKey: string; myName: string; partnerName: string; myAvatar?: string | null; partnerAvatar?: string | null }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [form, setForm] = useState<Settings>({ together_since: '', next_meet_date: '', next_meet_note: '', last_meet_date: '' })
@@ -95,9 +95,9 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
       {/* 桌面端居中标题区 */}
       <div className="hidden text-center lg:block lg:py-4">
         <div className="flex items-center justify-center">
-          <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#9cc49a] to-[#3d7a44] text-[26px] font-extrabold text-white shadow-[0_14px_30px_rgba(61,122,68,.35)]">{myName.charAt(0).toUpperCase()}</div>
+          {myAvatar ? <img src={myAvatar} alt={myName} className="z-[2] h-[76px] w-[76px] rounded-full border-4 border-white object-cover shadow-[0_14px_30px_rgba(61,122,68,.35)]" /> : <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#9cc49a] to-[#3d7a44] text-[26px] font-extrabold text-white shadow-[0_14px_30px_rgba(61,122,68,.35)]">{myName.charAt(0).toUpperCase()}</div>}
           <div className="z-[3] -mx-3 grid h-10 w-10 place-items-center rounded-full bg-white text-lg text-[#e06a8a] shadow-[0_8px_20px_rgba(224,106,138,.35)]">♥</div>
-          <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#f6c3d2] to-[#e06a8a] text-2xl font-extrabold text-white shadow-[0_14px_30px_rgba(224,106,138,.35)]">{partnerName.charAt(0).toUpperCase()}</div>
+          {partnerAvatar ? <img src={partnerAvatar} alt={partnerName} className="z-[2] h-[76px] w-[76px] rounded-full border-4 border-white object-cover shadow-[0_14px_30px_rgba(224,106,138,.35)]" /> : <div className="z-[2] grid h-[76px] w-[76px] place-items-center rounded-full border-4 border-white bg-gradient-to-br from-[#f6c3d2] to-[#e06a8a] text-2xl font-extrabold text-white shadow-[0_14px_30px_rgba(224,106,138,.35)]">{partnerName.charAt(0).toUpperCase()}</div>}
         </div>
         <div className="mt-4 text-[13px] font-bold tracking-[0.3em] text-[#8aa583]">TOGETHER FOR</div>
         <button type="button" onClick={openSettings} className="cursor-pointer border-none bg-transparent text-[54px] font-extrabold leading-[1.1] text-[#2e5e34]">
@@ -121,8 +121,8 @@ export function CoupleHeader({ coupleKey, myName, partnerName }: { coupleKey: st
       <div className="lg:hidden">
       <div className="flex items-center gap-3">
         <div className="flex flex-none">
-          <div className="grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#2e5e34] text-lg font-extrabold text-white">{myName.charAt(0).toUpperCase()}</div>
-          <div className="-ml-3.5 grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#e8a13c] text-lg font-extrabold text-white">{partnerName.charAt(0).toUpperCase()}</div>
+          {myAvatar ? <img src={myAvatar} alt={myName} className="h-[46px] w-[46px] rounded-full border-[3px] border-white object-cover" /> : <div className="grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#2e5e34] text-lg font-extrabold text-white">{myName.charAt(0).toUpperCase()}</div>}
+          {partnerAvatar ? <img src={partnerAvatar} alt={partnerName} className="-ml-3.5 h-[46px] w-[46px] rounded-full border-[3px] border-white object-cover" /> : <div className="-ml-3.5 grid h-[46px] w-[46px] place-items-center rounded-full border-[3px] border-white bg-[#e8a13c] text-lg font-extrabold text-white">{partnerName.charAt(0).toUpperCase()}</div>}
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-xl font-extrabold text-[#1d3320]">恋爱空间</div>

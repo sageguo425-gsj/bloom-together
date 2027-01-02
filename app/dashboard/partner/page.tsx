@@ -28,7 +28,7 @@ export default async function PartnerPage() {
   // 获取当前用户的 partner_id
   const { data: currentUser } = await supabase
     .from('users')
-    .select('partner_id, username, email')
+    .select('partner_id, username, email, avatar')
     .eq('id', user.id)
     .single()
 
@@ -198,7 +198,7 @@ export default async function PartnerPage() {
       <div className="lg:rounded-[32px] lg:bg-[linear-gradient(160deg,#f3f8ec_0%,#fdf3f0_55%,#f6faf1_100%)] lg:p-7">
       <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:[grid-template-areas:'header_header'_'pet_stats'_'pet_habits'_'pet_goals'_'messages_today']">
       <div className="lg:[grid-area:header]">
-        <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
+        <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} myAvatar={currentUser?.avatar} partnerAvatar={partner.avatar} />
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2 text-center lg:hidden">
@@ -217,7 +217,7 @@ export default async function PartnerPage() {
 
       <section className="lg:[grid-area:habits]">
         {secTitle('一起打卡', 'TOGETHER · 一起打卡')}
-        <CoupleHabits coupleKey={coupleKey} myId={user.id} partnerId={partner.id} myName={myName} partnerName={partnerName} />
+        <CoupleHabits coupleKey={coupleKey} myId={user.id} partnerId={partner.id} myName={myName} partnerName={partnerName} myAvatar={currentUser?.avatar} partnerAvatar={partner.avatar} />
       </section>
 
       <section className="lg:[grid-area:today]">
