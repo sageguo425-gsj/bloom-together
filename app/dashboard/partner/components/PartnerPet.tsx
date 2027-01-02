@@ -1,20 +1,26 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Sparkles, Utensils, WalletCards } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Sparkles } from 'lucide-react'
 import {
   CouplePet,
-  PET_FOODS,
-  PetFoodType,
-  feedCouplePet,
+  PET_ACTIONS,
+  PetActionType,
+  PetInteraction,
+  countTodayActions,
+  fetchTodayInteractions,
+  getDecayedStats,
   getPetGrowthProgress,
+  getPetMoodText,
+  performPetAction,
 } from '@/lib/services/petService'
 import { createClient } from '@/lib/supabase/client'
 import { AnimatedGermanShepherd } from './AnimatedGermanShepherd'
 
 interface PartnerPetProps {
   initialPet: CouplePet | null
-  initialAvailableExp: number
+  /** 旧 EXP 喂食已取消，保留 prop 兼容页面传参，不再显示 */
+  initialAvailableExp?: number
   coupleKey: string
   currentUserId: string
   partnerId: string
@@ -22,21 +28,48 @@ interface PartnerPetProps {
 
 export function PartnerPet({
   initialPet,
-  initialAvailableExp,
   coupleKey,
   currentUserId,
   partnerId,
 }: PartnerPetProps) {
   const [pet, setPet] = useState(initialPet)
-  const [availableExp, setAvailableExp] = useState(initialAvailableExp)
+  const [interactions, setInteractions] = useState<PetInteraction[]>([])
   const [message, setMessage] = useState('')
-  const [feedingType, setFeedingType] = useState<PetFoodType | null>(null)
+  const [actingType, setActingType] = useState<PetActionType | null>(null)
   const [isPetting, setIsPetting] = useState(false)
-  const [showFeedHint, setShowFeedHint] = useState(false)
+  const [celebration, setCelebration] = useState<string | null>(null)
+  const [now, setNow] = useState(() => new Date())
+
+  // 每分钟刷新衰减显示
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(t)
+  }, [])
 
   const growthInfo = getPetGrowthProgress(pet?.growth ?? 0)
-  const stageIndex = growthInfo.stage.index
-  const isFeeding = feedingType !== null
+  const stats = useMemo(
+    () =>
+      pet
+        ? getDecayedStats(pet, now)
+        : { hunger: 70, happiness: 70, cleanliness: 80 },
+    [pet, now]
+  )
+  const myCounts = useMemo(
+    () => countTodayActions(interactions, currentUserId),
+    [interactions, currentUserId]
+  )
+  const partnerCounts = useMemo(
+    () => countTodayActions(interactions, partnerId),
+    [interactions, partnerId]
+  )
+
+  const loadInteractions = useCallback(async () => {
+    setInteractions(await fetchTodayInteractions(coupleKey))
+  }, [coupleKey])
+
+  useEffect(() => {
+    loadInteractions()
+  }, [loadInteractions])
 
   useEffect(() => {
     const supabase = createClient()
@@ -54,6 +87,21 @@ export function PartnerPet({
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             setPet(payload.new as CouplePet)
           }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'pet_interactions',
+          filter: `couple_key=eq.${coupleKey}`,
+        },
+        (payload) => {
+          const row = payload.new as PetInteraction
+          setInteractions((current) =>
+            current.some((item) => item.id === row.id) ? current : [...current, row]
+          )
         }
       )
       .subscribe()
@@ -93,7 +141,9 @@ export function PartnerPet({
         user2_id: user2Id,
         name: '阿凛',
         species: 'german_shepherd',
-        hunger: 0,
+        hunger: 70,
+        happiness: 70,
+        cleanliness: 80,
       })
       .select('*')
       .single()
@@ -123,122 +173,190 @@ export function PartnerPet({
     return null
   }
 
-  const handleFeed = async (foodType: PetFoodType) => {
-    if (isFeeding) return
+  const handleAction = async (action: PetActionType) => {
+    if (actingType) return
+    const config = PET_ACTIONS.find((item) => item.type === action)
+    if (!config) return
 
-    const food = PET_FOODS.find((item) => item.type === foodType)
-    if (!food) return
-
-    if (availableExp < food.expCost) {
-      setMessage('可用经验不够，先去完成一点任务吧')
+    if (myCounts[action] >= config.dailyLimit) {
+      setMessage(`今天${config.name}次数用完啦，明天再来`)
       return
     }
 
-    setFeedingType(foodType)
-    setShowFeedHint(false)
+    setActingType(action)
     setMessage('')
+    if (action === 'pet') {
+      setIsPetting(true)
+      window.setTimeout(() => setIsPetting(false), 1400)
+    }
 
     try {
       const activePet = await ensurePet()
-
       if (!activePet?.id) return
 
-      const result = await feedCouplePet(activePet.id, foodType)
+      const result = await performPetAction({
+        pet: activePet,
+        coupleKey,
+        userId: currentUserId,
+        action,
+      })
 
-      if (!result.success || !result.data) {
-        setMessage(result.message || '喂食失败，请稍后再试')
+      if (!result.success || !result.pet) {
+        setMessage(result.message)
+        // 限次判断可能与本地记录不一致，刷新一次
+        loadInteractions()
         return
       }
 
-      const feedResult = result.data
-      setPet(feedResult.pet)
-      setAvailableExp(feedResult.available_exp)
-      setMessage(`德牧成长 +${feedResult.growth_gain}，开心地摇了摇尾巴`)
+      setPet(result.pet)
+      if (result.interaction) {
+        const row = result.interaction
+        setInteractions((current) =>
+          current.some((item) => item.id === row.id) ? current : [...current, row]
+        )
+      }
+      setMessage(`${pet?.name || '阿凛'}${result.message}`)
+
+      if (result.leveledUp) {
+        setCelebration(
+          `🎉 ${pet?.name || '阿凛'}长大啦！进入「${result.newStageLabel}」阶段`
+        )
+        window.setTimeout(() => setCelebration(null), 4000)
+      }
     } finally {
-      setFeedingType(null)
+      setActingType(null)
     }
   }
 
-  const handleFeedShortcut = () => {
-    setShowFeedHint(true)
-    setMessage('选择下方食物喂给阿凛吧')
-  }
-
-  const handlePet = () => {
-    setIsPetting(true)
-    setMessage('阿凛眯起眼睛蹭了蹭你的手')
-    window.setTimeout(() => setIsPetting(false), 1400)
-  }
+  const todayLine = (counts: Record<PetActionType, number>) =>
+    PET_ACTIONS.map(
+      (action) => `${action.name}${counts[action.type] > 0 ? '✓' : '·'}`
+    ).join(' ')
 
   return (
-    <div className="h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 flex flex-col">
-      <div className="flex items-center justify-between mb-3"><div className="border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34]">我们的宠物 · {pet?.name || '阿凛'}</div>
-        <div className="inline-flex items-center gap-1 rounded-full bg-[#eef6ea] px-3 py-1 text-xs font-bold text-[#2e5e34]">
-          <WalletCards className="w-3.5 h-3.5" />
-          可用 {availableExp} EXP
+    <div className="relative h-full rounded-[20px] border border-[rgba(120,170,120,.3)] bg-white/95 shadow-[6px_8px_16px_rgba(46,94,52,.14)] p-4 sm:p-5 flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between mb-1">
+        <div className="border-l-4 border-[#2e5e34] pl-2 text-[15px] font-extrabold text-[#2e5e34]">
+          我们的宠物 · {pet?.name || '阿凛'}
         </div>
+        <div className="rounded-full bg-[#eef6ea] px-3 py-1 text-xs font-bold text-[#2e5e34]">
+          {growthInfo.stage.label}
+        </div>
+      </div>
+      <div className="mb-2 pl-3 text-xs font-semibold text-[#7a9a7d]">
+        {getPetMoodText(stats)}
       </div>
 
       <div className="flex-1 flex min-h-[250px] items-end justify-center">
         <AnimatedGermanShepherd
-          stageIndex={stageIndex}
-          hunger={pet?.hunger}
-          happiness={pet?.happiness}
-          isFeeding={isFeeding}
+          stageIndex={growthInfo.stage.index}
+          progress={growthInfo.progress}
+          hunger={stats.hunger}
+          happiness={stats.happiness}
+          isFeeding={actingType !== null && actingType !== 'pet'}
           isPetting={isPetting}
-          onFeedClick={handleFeedShortcut}
-          onPetClick={handlePet}
+          satietyMode="hidden"
+          onFeedClick={() => handleAction('feed')}
+          onPetClick={() => handleAction('pet')}
         />
       </div>
 
-      <div className="mt-3 mb-4">
+      {/* 状态条：衰减后实时值 */}
+      <div className="mt-3 space-y-2">
+        <StatusBar label="🍚 饱腹" value={stats.hunger} />
+        <StatusBar label="🎾 快乐" value={stats.happiness} />
+        <StatusBar label="🛁 清洁" value={stats.cleanliness} />
         <StatusBar
           label={`成长 · ${growthInfo.stage.label}`}
           value={growthInfo.progress}
-          detail={growthInfo.stage.next ? `${growthInfo.current}/${growthInfo.needed}` : '满级'}
-          color="bg-[#2e5e34]"
+          detail={
+            growthInfo.stage.next
+              ? `${growthInfo.current}/${growthInfo.needed}`
+              : `已成年 · ${pet?.growth ?? 0}`
+          }
+          forceColor="bg-[#2e5e34]"
         />
       </div>
 
-      <div className={`grid grid-cols-3 gap-2 rounded-2xl transition-all duration-300 ${
-        showFeedHint ? 'bg-[#f2f8ee] p-2 ring-2 ring-[#9ccb8a]' : ''
-      }`}>
-        {PET_FOODS.map((food) => {
-          const unavailable = availableExp < food.expCost
-          const isCurrentFood = feedingType === food.type
+      {/* 两人今日照顾状态 */}
+      <div className="mt-3 rounded-2xl bg-[#f2f8ee] px-3 py-2 text-xs font-semibold text-[#3d6b42] space-y-0.5">
+        <div>你今天：{todayLine(myCounts)}</div>
+        <div>对方今天：{todayLine(partnerCounts)}</div>
+      </div>
+
+      {/* 四种互动 */}
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {PET_ACTIONS.map((action) => {
+          const remaining = Math.max(action.dailyLimit - myCounts[action.type], 0)
+          const exhausted = remaining === 0
+          const isActing = actingType === action.type
 
           return (
             <button
-              key={food.type}
+              key={action.type}
               type="button"
-              onClick={() => handleFeed(food.type)}
-              disabled={isFeeding}
-              aria-disabled={unavailable || isFeeding}
-              title={food.description}
-              className={`rounded-full border border-[rgba(120,170,120,.35)] bg-[#f7fbf4] px-2 py-2.5 text-center shadow-[4px_5px_10px_rgba(46,94,52,.10)] transition-all hover:bg-[#eef6ea] disabled:cursor-wait ${
-                unavailable ? 'opacity-55' : 'opacity-100'
-              }`}
+              onClick={() => handleAction(action.type)}
+              disabled={actingType !== null || exhausted}
+              title={`${action.name} · 成长 +${action.growthGain}`}
+              className={`rounded-2xl border border-[rgba(120,170,120,.35)] bg-[#f7fbf4] px-1 py-2.5 text-center shadow-[4px_5px_10px_rgba(46,94,52,.10)] transition-all hover:bg-[#eef6ea] ${
+                exhausted ? 'opacity-45 grayscale' : 'opacity-100'
+              } ${actingType !== null ? 'cursor-wait' : ''}`}
             >
-              <span className="block text-3xl mb-1">{food.icon}</span>
-              <span className="block text-sm font-bold text-[#1d3320]">{food.name}</span>
-              <span className="block text-xs text-[#7a9a7d]">{food.expCost} EXP</span>
-              <span className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-xs font-semibold text-[#3d6b42]">
+              <span className="block text-2xl mb-0.5">{action.icon}</span>
+              <span className="block text-sm font-bold text-[#1d3320]">{action.name}</span>
+              <span className="block text-[11px] text-[#7a9a7d]">
+                {isActing ? '进行中…' : exhausted ? '今日已满' : `还剩 ${remaining} 次`}
+              </span>
+              <span className="mt-0.5 inline-flex items-center justify-center gap-0.5 text-[11px] font-semibold text-[#3d6b42]">
                 <Sparkles className="w-3 h-3" />
-                {isCurrentFood ? '喂食中' : `成长 +${food.growthGain}`}
+                成长 +{action.growthGain}
               </span>
             </button>
           )
         })}
       </div>
 
-      <div className="mt-2 min-h-5 text-xs font-semibold text-[#3d6b42] flex items-center gap-1">
-        {message && (
-          <>
-            <Utensils className="w-3.5 h-3.5" />
-            <span>{message}</span>
-          </>
-        )}
+      <div className="mt-2 min-h-5 text-xs font-semibold text-[#3d6b42]">
+        {message && <span>{message}</span>}
       </div>
+
+      {/* 升级庆祝 */}
+      {celebration && (
+        <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-white/40">
+          {['🎉', '✨', '🎊', '⭐', '🎉', '✨'].map((emoji, i) => (
+            <span
+              key={i}
+              className="absolute animate-[pet-celebrate_1.6s_ease-out_infinite] text-3xl"
+              style={{
+                left: `${12 + i * 15}%`,
+                top: `${18 + (i % 3) * 14}%`,
+                animationDelay: `${i * 0.18}s`,
+              }}
+            >
+              {emoji}
+            </span>
+          ))}
+          <div className="rounded-full bg-[#2e5e34] px-5 py-2.5 text-sm font-extrabold text-white shadow-lg">
+            {celebration}
+          </div>
+        </div>
+      )}
+
+      <style jsx global>{`
+        @keyframes pet-celebrate {
+          0% {
+            transform: translateY(10px) scale(0.7) rotate(-8deg);
+            opacity: 0;
+          }
+          35% {
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(-46px) scale(1.2) rotate(10deg);
+            opacity: 0;
+          }
+        }
+      `}</style>
     </div>
   )
 }
@@ -247,23 +365,30 @@ function StatusBar({
   label,
   value,
   detail,
-  color,
+  forceColor,
 }: {
   label: string
   value: number
-  detail: string
-  color: string
+  detail?: string
+  forceColor?: string
 }) {
+  const rounded = Math.round(Math.min(Math.max(value, 0), 100))
+  const color =
+    forceColor ??
+    (rounded < 25 ? 'bg-red-400' : rounded < 50 ? 'bg-amber-400' : 'bg-[#5a9367]')
+
   return (
     <div>
       <div className="flex items-center justify-between text-xs font-semibold text-[#3d6b42] mb-1">
         <span>{label}</span>
-        <span>{detail}</span>
+        <span className={rounded < 25 && !forceColor ? 'text-red-500' : ''}>
+          {detail ?? `${rounded}/100`}
+        </span>
       </div>
       <div className="h-2 rounded-full bg-[#e3f0dd] overflow-hidden">
         <div
           className={`h-full rounded-full ${color} transition-all duration-500`}
-          style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}
+          style={{ width: `${rounded}%` }}
         />
       </div>
     </div>

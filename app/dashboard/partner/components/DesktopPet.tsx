@@ -5,16 +5,22 @@ import { Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
   CouplePet,
-  PET_FOODS,
-  PetFoodType,
-  feedCouplePet,
+  PET_ACTIONS,
+  PetActionType,
+  countTodayActions,
+  fetchTodayInteractions,
+  getDecayedStats,
+  getPetGrowthProgress,
+  performPetAction,
 } from '@/lib/services/petService'
 import { AnimatedGermanShepherd } from './AnimatedGermanShepherd'
 
 interface PetContext {
   pet: CouplePet
-  availableExp: number
   coupleKey: string
+  userId: string
+  partnerId: string
+  myCounts: Record<PetActionType, number>
 }
 
 interface PetPosition {
@@ -40,13 +46,13 @@ function clampPosition(position: PetPosition) {
 export function DesktopPet() {
   const [context, setContext] = useState<PetContext | null>(null)
   const [loading, setLoading] = useState(true)
-  const [feedingType, setFeedingType] = useState<PetFoodType | null>(null)
+  const [actingType, setActingType] = useState<PetActionType | null>(null)
   const [isPetting, setIsPetting] = useState(false)
-  const [showFoods, setShowFoods] = useState(false)
+  const [showActions, setShowActions] = useState(false)
   const [position, setPosition] = useState<PetPosition>(DEFAULT_POSITION)
   const [dragOffset, setDragOffset] = useState<PetPosition | null>(null)
 
-  const isFeeding = feedingType !== null
+  const isFeeding = actingType !== null && actingType !== 'pet'
 
   useEffect(() => {
     const savedPosition = window.localStorage.getItem(PET_POSITION_STORAGE_KEY)
@@ -123,7 +129,7 @@ export function DesktopPet() {
 
       const { data: currentUser } = await supabase
         .from('users')
-        .select('partner_id, exp, exp_spent')
+        .select('partner_id')
         .eq('id', user.id)
         .single()
 
@@ -152,7 +158,9 @@ export function DesktopPet() {
             user2_id: user2Id,
             name: '阿凛',
             species: 'german_shepherd',
-            hunger: 0,
+            hunger: 70,
+            happiness: 70,
+            cleanliness: 80,
           })
           .select('*')
           .single()
@@ -165,14 +173,15 @@ export function DesktopPet() {
         return
       }
 
-      const totalExp = currentUser.exp || 0
-      const spentExp = currentUser.exp_spent || 0
+      const interactions = await fetchTodayInteractions(coupleKey)
 
       if (isMounted) {
         setContext({
           pet,
           coupleKey,
-          availableExp: Math.max(totalExp - spentExp, 0),
+          userId: user.id,
+          partnerId: currentUser.partner_id,
+          myCounts: countTodayActions(interactions, user.id),
         })
         setLoading(false)
       }
@@ -215,12 +224,13 @@ export function DesktopPet() {
   }, [context?.coupleKey])
 
   const handleFeedShortcut = () => {
-    setShowFoods((visible) => !visible)
+    setShowActions((visible) => !visible)
   }
 
   const handlePet = () => {
     setIsPetting(true)
     window.setTimeout(() => setIsPetting(false), 1400)
+    handleAction('pet')
   }
 
   const handleDragStart = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -231,33 +241,35 @@ export function DesktopPet() {
     })
   }
 
-  const handleFeed = async (foodType: PetFoodType) => {
-    if (!context || isFeeding) return
+  const handleAction = async (action: PetActionType) => {
+    if (!context || actingType) return
+    const config = PET_ACTIONS.find((item) => item.type === action)
+    if (!config || context.myCounts[action] >= config.dailyLimit) return
 
-    const food = PET_FOODS.find((item) => item.type === foodType)
-    if (!food) return
-
-    if (context.availableExp < food.expCost) {
-      return
-    }
-
-    setFeedingType(foodType)
-
+    setActingType(action)
     try {
-      const result = await feedCouplePet(context.pet.id, foodType)
-
-      if (!result.success || !result.data) {
-        return
-      }
-
-      setContext({
-        ...context,
-        pet: result.data.pet,
-        availableExp: result.data.available_exp,
+      const result = await performPetAction({
+        pet: context.pet,
+        coupleKey: context.coupleKey,
+        userId: context.userId,
+        action,
       })
-      setShowFoods(false)
+      if (!result.success || !result.pet) return
+      setContext((current) =>
+        current
+          ? {
+              ...current,
+              pet: result.pet as CouplePet,
+              myCounts: {
+                ...current.myCounts,
+                [action]: current.myCounts[action] + 1,
+              },
+            }
+          : current
+      )
+      if (action !== 'pet') setShowActions(false)
     } finally {
-      setFeedingType(null)
+      setActingType(null)
     }
   }
 
@@ -269,25 +281,29 @@ export function DesktopPet() {
       style={{ right: position.x, bottom: position.y }}
     >
       <div className={`relative transition-all ${dragOffset ? 'cursor-grabbing' : ''}`}>
-        {showFoods && (
+        {showActions && (
           <div className="absolute bottom-[calc(100%-0.5rem)] right-2 z-30 mb-2 rounded-2xl border border-white/70 bg-white/90 p-2 shadow-xl backdrop-blur-md">
-            <div className="grid grid-cols-3 gap-1.5">
-              {PET_FOODS.map((food) => {
-                const unavailable = context.availableExp < food.expCost
-                const active = feedingType === food.type
+            <div className="grid grid-cols-4 gap-1.5">
+              {PET_ACTIONS.map((action) => {
+                const remaining = Math.max(
+                  action.dailyLimit - context.myCounts[action.type],
+                  0
+                )
+                const exhausted = remaining === 0
+                const active = actingType === action.type
 
                 return (
                   <button
-                    key={food.type}
+                    key={action.type}
                     type="button"
-                    onClick={() => handleFeed(food.type)}
-                    disabled={isFeeding}
-                    title={`${food.name} · ${food.expCost} EXP`}
+                    onClick={() => handleAction(action.type)}
+                    disabled={actingType !== null || exhausted}
+                    title={`${action.name} · 今日还剩 ${remaining} 次`}
                     className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl text-lg transition-all hover:bg-emerald-50 disabled:cursor-wait ${
-                      unavailable ? 'opacity-45' : 'opacity-100'
+                      exhausted ? 'opacity-45 grayscale' : 'opacity-100'
                     }`}
                   >
-                    <span>{food.icon}</span>
+                    <span>{action.icon}</span>
                     {active && <Sparkles className="h-3 w-3 text-emerald-600" />}
                   </button>
                 )
@@ -297,9 +313,10 @@ export function DesktopPet() {
         )}
 
         <AnimatedGermanShepherd
-          stageIndex={2}
-          hunger={context.pet.hunger}
-          happiness={context.pet.happiness}
+          stageIndex={getPetGrowthProgress(context.pet.growth).stage.index}
+          progress={getPetGrowthProgress(context.pet.growth).progress}
+          hunger={getDecayedStats(context.pet).hunger}
+          happiness={getDecayedStats(context.pet).happiness}
           isFeeding={isFeeding}
           isPetting={isPetting}
           satietyMode="hover"

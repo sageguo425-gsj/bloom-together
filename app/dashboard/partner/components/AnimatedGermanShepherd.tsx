@@ -13,23 +13,30 @@ import {
 
 interface AnimatedGermanShepherdProps {
   stageIndex?: number
+  /** 当前阶段内进度 0-100，体型随进度放大插值 */
+  progress?: number
   hunger?: number
   happiness?: number
   isFeeding?: boolean
   isPetting?: boolean
-  satietyMode?: 'always' | 'hover'
+  satietyMode?: 'always' | 'hover' | 'hidden'
   showHungryHint?: boolean
   onFeedClick?: () => void
   onPetClick?: () => void
   onPetPointerDown?: (event: React.PointerEvent<HTMLDivElement>) => void
 }
 
-// 5 个成长阶段 → 3 张形象图，尺寸随等级明显变大
-const STAGE_IMAGES = [PET_STAGE1, PET_STAGE1, PET_STAGE2, PET_STAGE2, PET_STAGE3]
-const STAGE_HEIGHTS = [150, 170, 190, 215, 240]
+// 3 大成长阶段对应 3 张形象图，阶段内体型随进度插值放大
+const STAGE_IMAGES = [PET_STAGE1, PET_STAGE2, PET_STAGE3]
+const STAGE_HEIGHT_RANGES: Array<[number, number]> = [
+  [150, 175],
+  [185, 210],
+  [225, 250],
+]
 
 export function AnimatedGermanShepherd({
   stageIndex = 0,
+  progress = 0,
   hunger = 70,
   happiness = 70,
   isFeeding = false,
@@ -40,11 +47,14 @@ export function AnimatedGermanShepherd({
   onPetClick,
   onPetPointerDown,
 }: AnimatedGermanShepherdProps) {
-  const idx = Math.min(Math.max(stageIndex, 0), 4)
-  const petHeight = STAGE_HEIGHTS[idx]
-  // hunger 语义为饱腹感：越高越饱（见 petService：喂食 hungerGain 增加，<25 为饿）
-  const isHungry = hunger < 30
-  const isLowMood = happiness < 30
+  const idx = Math.min(Math.max(stageIndex, 0), 2)
+  const [minHeight, maxHeight] = STAGE_HEIGHT_RANGES[idx]
+  const petHeight = Math.round(
+    minHeight + (maxHeight - minHeight) * (Math.min(Math.max(progress, 0), 100) / 100)
+  )
+  // hunger 语义为饱腹感：越高越饱，<25 为饿
+  const isHungry = hunger < 25
+  const isLowMood = happiness < 25
   const satietyValue = Math.min(Math.max(Math.round(hunger), 0), 100)
 
   const [hour, setHour] = useState(() => new Date().getHours())
@@ -53,7 +63,7 @@ export function AnimatedGermanShepherd({
     return () => window.clearInterval(t)
   }, [])
   const isNight = hour >= 22 || hour < 7
-  const isSleepy = isNight || isLowMood || hunger < 15
+  const isSleepy = isNight || isLowMood || isHungry
 
   // 随机小动作：每 8-15 秒歪头 1.5 秒
   const [tilting, setTilting] = useState(false)
@@ -217,6 +227,7 @@ export function AnimatedGermanShepherd({
       </div>
 
       {/* 饱腹感 */}
+      {satietyMode !== 'hidden' && (
       <div
         className={`relative z-20 mt-3 w-[min(78%,230px)] rounded-full border border-[rgba(120,170,120,.35)] bg-white/95 px-3.5 py-2 shadow-[6px_8px_16px_rgba(46,94,52,.12)] transition-all duration-200 ${
           satietyMode === 'hover'
@@ -237,6 +248,7 @@ export function AnimatedGermanShepherd({
           />
         </div>
       </div>
+      )}
 
       <style jsx global>{`
         @keyframes pet-breathe {
