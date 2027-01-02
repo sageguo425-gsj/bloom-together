@@ -1,7 +1,7 @@
 'use client';
 
 // 「行动」页：项目 + 任务合并的全景规划台。
-// 首页今日待办是「今天执行台」，这里看全部任务（按项目分组 + 收件箱），不设「今天」区。
+// 首页今日待办是「今天执行台」，这里按项目分组看全部任务（无项目任务不在此显示），不设「今天」区。
 // 带习惯标签的任务勾选完成时自动给该习惯打卡。
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -54,7 +54,6 @@ const PROJECT_COLORS = [
   { main: '#d66b6b', light: '#fbe7e7', text: '#a13d3d' },
   { main: '#4aa3a2', light: '#e0f2f1', text: '#2f6f6e' },
 ];
-const INBOX_COLOR = { main: '#7a9a7d', light: '#eef6ea', text: '#5a7a5e' };
 type ProjectColor = (typeof PROJECT_COLORS)[number];
 const input =
   'min-w-0 w-full rounded-xl border border-[#78aa78]/40 bg-white/80 px-2.5 py-2 text-sm text-[#1d3320] outline-none focus:border-[#5a9367]';
@@ -171,7 +170,6 @@ export default function ActionPage() {
     return tasks.some((t) => t.project_id === project.id && matchesFilter(t));
   });
 
-  const inboxTasks = tasks.filter((t) => !t.project_id && matchesFilter(t));
   const unfinishedCount = tasks.filter((t) => t.status !== 'completed').length;
 
   // ---- 任务操作 ----
@@ -308,7 +306,7 @@ export default function ActionPage() {
 
   const deleteProject = async (project: Project) => {
     setMenuProjectId(null);
-    if (!window.confirm(`确定删除项目「${project.title}」吗？项目下的任务不会被删除，会回到收件箱。`)) return;
+    if (!window.confirm(`确定删除项目「${project.title}」吗？项目下的任务不会被删除。`)) return;
     const { error } = await supabase.from('projects').delete().eq('id', project.id);
     if (error) {
       alert(`删除项目失败：${error.message}`);
@@ -478,7 +476,7 @@ export default function ActionPage() {
       </div>
 
       {/* 项目卡 */}
-      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+      <div className="lg:columns-2 lg:gap-4">
         {visibleProjects.map((project) => {
           const projectTasks = tasks.filter((t) => t.project_id === project.id);
           const doneCount = projectTasks.filter((t) => t.status === 'completed').length;
@@ -492,7 +490,7 @@ export default function ActionPage() {
                 PROJECT_COLORS.length
             ];
           return (
-            <section key={project.id} className={card}>
+            <section key={project.id} className={`${card} mb-3 break-inside-avoid lg:mb-4`}>
               {/* 简介区：点进项目详情 */}
               <div className="relative">
                 <Link href={`/dashboard/projects/${project.id}`} className="block">
@@ -596,34 +594,8 @@ export default function ActionPage() {
           );
         })}
 
-        {/* 收件箱 */}
-        {(filter === 'all' || inboxTasks.length > 0) && (
-          <section className={card}>
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="h-[9px] w-[9px] flex-none rounded-full"
-                style={{ backgroundColor: INBOX_COLOR.main }}
-              />
-              <h2 className="flex-1 text-[17px] font-extrabold">收件箱</h2>
-              <span className="flex-none rounded-full bg-[#eef6ea] px-2.5 py-0.5 text-[11px] font-bold text-[#5a7a5e]">
-                {inboxTasks.length} 件
-              </span>
-            </div>
-            <p className="mt-1 text-[13px] text-[#5a7a5e]">没归项目的零散任务。</p>
-            <div className="mt-1.5">
-              {inboxTasks.length === 0 ? (
-                <p className="border-t border-dashed border-[#78aa78]/25 py-2 text-[13px] text-[#93a894]">
-                  收件箱是空的
-                </p>
-              ) : (
-                taskList(inboxTasks, INBOX_COLOR)
-              )}
-            </div>
-          </section>
-        )}
 
-        {visibleProjects.length === 0 && inboxTasks.length === 0 && filter !== 'all' && (
+        {visibleProjects.length === 0 && (
           <p className="py-8 text-center text-sm text-[#93a894]">这个筛选下暂无任务</p>
         )}
       </div>
