@@ -1,6 +1,6 @@
 'use client';
 
-// 任务标签选择：项目 / 习惯两类，各一行横向滑动，单选互斥。
+// 任务标签选择：项目 / 习惯两类，手机端各一行横向滑动、桌面端自动换行，单选互斥。
 // 首页新建待办与行动页新建任务共用。
 
 export type TagProject = { id: number; title: string; is_pinned?: boolean };
@@ -14,8 +14,9 @@ const chip = (on: boolean) =>
       : 'border-[#78aa78]/45 bg-white text-[#3d6b42] hover:border-[#5a9367]'
   }`;
 
+// 手机端一行横向滑动；桌面端（lg）自动换行完整显示。
 const row =
-  'flex gap-1.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+  'flex gap-1.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:flex-wrap lg:overflow-visible lg:pb-0';
 
 export default function TagPicker({
   projects,
@@ -33,7 +34,8 @@ export default function TagPicker({
     <div>
       <div className="mb-1 flex items-baseline gap-2">
         <span className="text-xs font-bold text-[#3d6b42]">项目标签</span>
-        <span className="text-[11px] text-[#9ab59d]">← 左右滑动选择</span>
+        <span className="text-[11px] text-[#9ab59d] lg:hidden">← 左右滑动选择</span>
+        <span className="hidden text-[11px] text-[#9ab59d] lg:inline">点击选择</span>
       </div>
       <div className={row}>
         <button
