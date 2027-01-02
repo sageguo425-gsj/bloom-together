@@ -196,7 +196,7 @@ export default async function PartnerPage() {
   return (
     <main className="mx-auto max-w-3xl px-3.5 pb-24 pt-5 lg:max-w-[1240px] lg:px-8 lg:pb-16 lg:pt-8">
       <div className="lg:rounded-[32px] lg:bg-[linear-gradient(160deg,#f3f8ec_0%,#fdf3f0_55%,#f6faf1_100%)] lg:p-7">
-      <div className="lg:grid lg:grid-cols-2 lg:gap-[26px] lg:[grid-template-areas:'header_header'_'pet_habits'_'pet_goals'_'today_messages']">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 lg:[grid-template-areas:'header_header'_'pet_habits'_'pet_goals'_'today_messages']">
       <div className="lg:[grid-area:header]">
         <CoupleHeader coupleKey={coupleKey} myName={myName} partnerName={partnerName} />
       </div>

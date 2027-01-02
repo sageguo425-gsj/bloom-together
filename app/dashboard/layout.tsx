@@ -3,13 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useRouter, usePathname } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import { DashboardNav } from './partner/components/DashboardNav';
-
-const DesktopPet = dynamic(
-  () => import('./partner/components/DesktopPet').then((mod) => mod.DesktopPet),
-  { ssr: false, loading: () => null }
-);
 
 // 本地 CSS 渐变背景（替代 Unsplash 外链，大陆直连更稳）
 const BG =
@@ -141,7 +135,6 @@ export default function DashboardLayout({
         })}
       </nav>
 
-      <DesktopPet />
     </div>
   );
 }
