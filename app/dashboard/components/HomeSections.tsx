@@ -631,7 +631,7 @@ export default function HomeSections({ userId }: { userId: string }) {
     }`;
 
   return (
-    <div className="mx-auto mb-10 max-w-3xl text-[#1d3320] lg:mb-0 lg:grid lg:max-w-none lg:grid-cols-12 lg:gap-4">
+    <div className="mx-auto mb-10 max-w-3xl text-[#1d3320] lg:mb-0 lg:grid lg:max-w-none lg:grid-cols-12 lg:items-stretch lg:gap-4">
       {/* 横幅 */}
       <div className="rounded-[18px] lg:order-1 lg:col-span-12 bg-gradient-to-br from-[#2e5e34]/90 to-[#588c54]/85 p-[18px] text-white shadow-[0_8px_24px_rgba(46,94,52,0.25)]">
         <p className="text-[10px] tracking-[3px] opacity-85">PERSONAL WORKSPACE</p>
@@ -645,9 +645,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </div>
 
       {/* 今日待办 */}
-      <section className="mt-3.5 min-w-0 lg:order-3 lg:col-span-6 lg:mt-0">
+      <section className="mt-3.5 min-w-0 lg:order-3 lg:col-span-6 lg:mt-0 lg:flex lg:flex-col">
         {sectionTitle('今日待办', `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`, () => { setEditingTask(null); setNewTodo(''); setNewTodoTime(''); setTodoTag({ projectId: null, habitId: null }); setCreateModal('todo'); })}
-        <div className={card}>
+        <div className={`${card} lg:flex-1`}>
           {todayTasks.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">今天暂无待办</p>
           ) : (
@@ -711,9 +711,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* DDL */}
-      <section className="mt-3.5 min-w-0 lg:order-4 lg:col-span-6 lg:mt-0">
+      <section className="mt-3.5 min-w-0 lg:order-4 lg:col-span-6 lg:mt-0 lg:flex lg:flex-col">
         {sectionTitle('DDL', '按日期排序', () => { setEditingTask(null); setNewDdl(''); setNewDdlDate(today); setCreateModal('ddl'); })}
-        <div className={card}>
+        <div className={`${card} lg:flex-1`}>
           {ddls.length === 0 ? (
             <p className="py-2 text-center text-sm text-[#93a894]">暂无 DDL</p>
           ) : (
@@ -815,9 +815,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* 论文工作台 */}
-      <section className="mt-3.5 min-w-0 lg:order-5 lg:col-span-7 lg:mt-0">
+      <section className="mt-3.5 min-w-0 lg:order-5 lg:col-span-7 lg:mt-0 lg:flex lg:flex-col">
         {sectionTitle('论文工作台', '拖拽或下拉改阶段', () => setCreateModal('paper'))}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex-1 lg:grid-rows-2">
           {STAGES.map((stage) => {
             const inStage = papers
               .map((paper, index) => ({ paper, index }))
@@ -893,9 +893,9 @@ export default function HomeSections({ userId }: { userId: string }) {
       </section>
 
       {/* 记账 */}
-      <section className="mt-3.5 min-w-0 lg:order-6 lg:col-span-5 lg:mt-0">
+      <section className="mt-3.5 min-w-0 lg:order-6 lg:col-span-5 lg:mt-0 lg:flex lg:flex-col">
         {sectionTitle('记账', undefined, () => { setAccountingTab('tx'); setCreateModal('accounting'); })}
-        <div className={card}>
+        <div className={`${card} lg:flex-1`}>
           <div className="grid grid-cols-4 gap-2 text-center">
             {[
               { label: '总存款', value: computed.total_deposit },
