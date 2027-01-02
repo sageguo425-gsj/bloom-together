@@ -245,7 +245,7 @@ export default async function PartnerPage() {
 
       {secTitle('共同目标')}
       <div className="mt-3">
-        <SharedGoals />
+        <SharedGoals coupleKey={coupleKey} />
       </div>
 
       {secTitle('我们的宠物')}
