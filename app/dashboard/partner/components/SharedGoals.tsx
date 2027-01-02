@@ -61,11 +61,11 @@ export function SharedGoals() {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
+    <div className="rounded-2xl border border-[#78aa78]/30 bg-white/95 p-4 shadow-[6px_8px_16px_rgba(46,94,52,0.14)]">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Target className="w-5 h-5 text-purple-600" />
-          <h2 className="text-xl font-bold">共同目标</h2>
+          <Target className="w-5 h-5 text-[#2e5e34]" />
+          <h2 className="hidden">共同目标</h2>
         </div>
         <button
           onClick={() => setShowCreateForm(!showCreateForm)}
@@ -83,14 +83,14 @@ export function SharedGoals() {
             placeholder="目标名称"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
           />
 
           <textarea
             placeholder="目标描述"
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
             rows={2}
           />
 
@@ -98,7 +98,7 @@ export function SharedGoals() {
             <select
               value={formData.goalType}
               onChange={(e) => setFormData({ ...formData, goalType: e.target.value as any })}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
             >
               <option value="task">任务</option>
               <option value="habit">习惯</option>
@@ -110,7 +110,7 @@ export function SharedGoals() {
               placeholder="目标值"
               value={formData.targetValue}
               onChange={(e) => setFormData({ ...formData, targetValue: parseInt(e.target.value) })}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
             />
           </div>
 
@@ -119,14 +119,14 @@ export function SharedGoals() {
               type="date"
               value={formData.startDate}
               onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
             />
 
             <input
               type="date"
               value={formData.endDate}
               onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2e5e34]"
               placeholder="结束日期（可选）"
             />
           </div>
@@ -135,7 +135,7 @@ export function SharedGoals() {
             <button
               onClick={handleCreate}
               disabled={!formData.title}
-              className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 px-4 py-2 bg-gradient-to-br from-[#2e5e34] to-[#5a9367] text-white rounded-full font-bold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               创建
             </button>
@@ -178,7 +178,7 @@ export function SharedGoals() {
                     <span className="text-gray-600">
                       {goal.current_value} / {goal.target_value}
                     </span>
-                    <span className="font-semibold text-purple-600">{progress}%</span>
+                    <span className="font-semibold text-[#2e5e34]">{progress}%</span>
                   </div>
 
                   <div className="w-full bg-gray-200 rounded-full h-2">

@@ -146,8 +146,8 @@ export function MessageBoard() {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex items-center gap-2 mb-4">
+    <div className="p-4">
+      <div className="hidden">
         <MessageCircle className="w-5 h-5 text-emerald-600" />
         <h2 className="text-xl font-bold text-gray-900">留言板</h2>
       </div>
@@ -185,7 +185,7 @@ export function MessageBoard() {
                     <div
                       className={`rounded-lg px-3 py-1.5 ${
                         isCurrentUser
-                          ? 'bg-[#95EC69] text-gray-900'
+                          ? 'bg-[#dff0d8] text-gray-900'
                           : 'bg-white text-gray-900'
                       }`}
                     >
@@ -259,18 +259,18 @@ export function MessageBoard() {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={handleKeyPress}
-            placeholder="输入留言..."
+            placeholder="给对方留句话…"
             disabled={loading}
-            className="flex-1 px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-w-0 flex-1 rounded-full border border-[#78aa78]/45 bg-white px-3.5 py-2 text-sm outline-none focus:border-[#2e5e34] disabled:opacity-50"
           />
 
           <button
             onClick={handleSend}
             disabled={(!newMessage.trim() && !selectedEmoji) || loading}
-            className="px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-lg hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md flex-shrink-0"
+            className="flex-none rounded-full border-none bg-gradient-to-br from-[#2e5e34] to-[#5a9367] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
             type="button"
           >
-            <Send className="w-4 h-4" />
+            发送
           </button>
         </div>
       </div>
